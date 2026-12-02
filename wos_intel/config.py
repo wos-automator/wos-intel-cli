@@ -121,6 +121,7 @@ class OcrConfig:
     stamina_region: Region = (595, 25, 675, 60)
     timer_region: Region = (215, 108, 510, 146)
     march_region: Region = (185, 195, 250, 232)
+    march_label_y: int = 214
     # "Opens in HH:MM:SS" of the Flame and Fangs icon: pure white on a light map
     countdown_region: Region = (590, 1228, 695, 1254)
     countdown_lo: Hsv = (0, 0, 235)
@@ -145,6 +146,21 @@ class BossConfig:
 class EventConfig:
     tolerance_minutes: float = 10.0
     expert_hours: float = 2.0
+
+
+@dataclass(frozen=True)
+class PolarConfig:
+    queue_poll: float = 30.0
+    queue_timeout: float = 900.0
+    max_level_taps: int = 10
+    troops_region: Region = (82, 178, 265, 212)
+    cost_region: Region = (545, 1218, 585, 1248)
+    cost_red_hue: int = 10
+    cost_min_saturation: int = 120
+    cost_min_value: int = 120
+    cost_red_min_fraction: float = 0.2
+    rally_time_box_offset: Point = (-67, -2)
+    toggle_tap_offset: Point = (0, -70)
 
 
 @dataclass(frozen=True)
@@ -175,6 +191,23 @@ def _default_regions() -> dict[str, Region]:
         "text_logged_in_elsewhere": (0, 520, 720, 700),
         "btn_reconnect": (360, 720, 720, 880),
         "event_icon": (560, 1100, 720, 1280),
+        "text_marching": (0, 150, 260, 330),
+        "btn_world_search": (0, 790, 110, 960),
+        "text_polar_terror": (0, 900, 720, 990),
+        "btn_level_plus": (420, 1000, 560, 1110),
+        "btn_level_plus_max": (420, 1000, 560, 1110),
+        "btn_search": (150, 1150, 570, 1280),
+        "btn_rally": (150, 350, 570, 600),
+        "title_hold_rally": (150, 380, 570, 480),
+        "btn_hold_rally": (150, 750, 570, 870),
+        "check_rally_time": (90, 570, 180, 650),
+        "text_rally_3min": (150, 580, 260, 650),
+        "title_rally_target": (80, 0, 260, 80),
+        "btn_rally_back": (0, 0, 100, 80),
+        "text_withdraw_all": (0, 1220, 160, 1280),
+        "text_quick_select": (0, 1220, 160, 1280),
+        "btn_troop_plus": (600, 640, 720, 1060),
+        "text_rally_deploy": (400, 1150, 720, 1260),
     }
 
 
@@ -189,6 +222,7 @@ class Config:
     ocr: OcrConfig = field(default_factory=OcrConfig)
     boss: BossConfig = field(default_factory=BossConfig)
     event: EventConfig = field(default_factory=EventConfig)
+    polar: PolarConfig = field(default_factory=PolarConfig)
     paths: PathConfig = field(default_factory=PathConfig)
     regions: dict[str, Region] = field(default_factory=_default_regions)
     base_dir: Path = PROJECT_ROOT

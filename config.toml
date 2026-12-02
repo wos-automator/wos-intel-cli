@@ -87,7 +87,8 @@ white_lo = [0, 0, 225]
 white_hi = [180, 40, 255]
 stamina_region = [595, 25, 675, 60]
 timer_region = [215, 108, 510, 146]
-march_region = [185, 195, 250, 232]   # "N/M" of "Marching N/M" on the world map
+march_region = [185, 195, 250, 232]   # "N/M" of "Marching N/M" on the world map ...
+march_label_y = 214         # ... when the word "Marching" stands at this height; shifted with it
 countdown_region = [590, 1228, 695, 1254]  # "Opens in HH:MM:SS" of the Flame and Fangs icon
 countdown_lo = [0, 0, 235]     # its digits are pure white on a light map
 countdown_hi = [180, 25, 255]
@@ -106,6 +107,19 @@ fallback_cycle_hours = 8.0  # boss lock if the "Refreshes In" timer cannot be re
 [event]
 tolerance_minutes = 10.0   # Flame and Fangs: a mission expiring this close to the start is held
 expert_hours = 2.0         # the day before the event, the expert is only used this close to it
+
+[polar]                     # Polar Terror hunt, run --mode polar-terror-hunt (SPEC.md §9)
+queue_poll = 30.0           # all march queues busy: look at the counter again after this long
+queue_timeout = 900.0       # end the hunt if no march queue gets free within this long
+max_level_taps = 10         # taps on the level plus until it turns grey (highest level)
+troops_region = [82, 178, 265, 212]   # "N/M" troop counter of the rally squad
+cost_region = [545, 1218, 585, 1248]  # stamina cost digits on its deploy button
+cost_red_hue = 10           # red: hue within this distance of 0 ...
+cost_min_saturation = 120   # ... with at least this saturation ...
+cost_min_value = 120        # ... and value ...
+cost_red_min_fraction = 0.2 # ... on at least this fraction of the cost region
+rally_time_box_offset = [-67, -2]  # check box of "3 min", relative to its label
+toggle_tap_offset = [0, -70]       # troop toggle button, relative to its label
 
 [paths]
 templates = "templates"
@@ -132,3 +146,20 @@ btn_cancel = [40, 720, 360, 860]
 text_logged_in_elsewhere = [0, 520, 720, 700]
 btn_reconnect = [360, 720, 720, 880]
 event_icon = [560, 1100, 720, 1280]
+text_marching = [0, 150, 260, 330]
+btn_world_search = [0, 790, 110, 960]
+text_polar_terror = [0, 900, 720, 990]
+btn_level_plus = [420, 1000, 560, 1110]
+btn_level_plus_max = [420, 1000, 560, 1110]
+btn_search = [150, 1150, 570, 1280]
+btn_rally = [150, 350, 570, 600]
+title_hold_rally = [150, 380, 570, 480]
+btn_hold_rally = [150, 750, 570, 870]
+check_rally_time = [90, 570, 180, 650]
+text_rally_3min = [150, 580, 260, 650]
+title_rally_target = [80, 0, 260, 80]
+btn_rally_back = [0, 0, 100, 80]
+text_withdraw_all = [0, 1220, 160, 1280]
+text_quick_select = [0, 1220, 160, 1280]
+btn_troop_plus = [600, 640, 720, 1060]
+text_rally_deploy = [400, 1150, 720, 1260]

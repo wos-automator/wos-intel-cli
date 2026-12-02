@@ -4,6 +4,13 @@ Built with agent-skills v0.8.0.
 
 === Features
 
+* Polar Terror screens: the world map with its search button, the search panel, the popup of a
+  found beast, the "Hold a rally" dialog and the rally squad are recognised; `detect` reports the
+  search level, the troop toggle, the troops set and the colour of the stamina cost
+  (<<US-7.1>>, <<FR-6.2>>).
+* The march counter is found by the word "Marching" wherever its panel stands, and a popup that
+  covers it makes it unreadable instead of a number of the popup; `detect` reports it
+  (<<US-7.1>>, <<FR-2.7>>).
 * Requirements-based blackbox tests: the acceptance scenarios in `specification/acceptance/`
   accept <<FR-1.3>> and <<FR-1.4>>; every release carries a test report and a traceability
   report (<<TS-4.2>>, <<US-1.2>>).

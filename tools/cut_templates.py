@@ -55,6 +55,24 @@ CUTS: tuple[tuple[str, str, Region], ...] = (
     ("btn_reconnect", "dialog-logged-in-elsewhere", (435, 782, 605, 822)),
     # creature head of the Flame and Fangs icon, without its countdown (SPEC 3.7)
     ("event_icon", "flame-and-fangs-announced", (612, 1158, 680, 1200)),
+    # Polar Terror hunt (SPEC.md §9.1); the word "Marching" anchors the march counter
+    ("text_marching", "pb-hunt/pbh-search-icon", (48, 227, 140, 249)),
+    ("btn_world_search", "pb-hunt/pbh-search-icon", (18, 848, 72, 902)),
+    ("text_polar_terror", "pb-hunt/pbh-search-select-polarterror", (185, 936, 303, 957)),
+    ("btn_level_plus", "pb-hunt/pbh-search-select-polarterror", (462, 1030, 512, 1078)),
+    ("btn_level_plus_max", "pb-hunt/pbh-search-level-8", (462, 1030, 512, 1078)),
+    ("btn_search", "pb-hunt/pbh-search-level-8", (300, 1195, 420, 1235)),
+    ("btn_rally", "pb-hunt/pbh-search-rally-dialog", (330, 466, 392, 490)),
+    ("title_hold_rally", "pb-hunt/pbh-search-rally-time", (282, 414, 440, 446)),
+    ("btn_hold_rally", "pb-hunt/pbh-search-rally-time", (275, 794, 445, 826)),
+    ("check_rally_time", "pb-hunt/pbh-search-rally-time", (110, 595, 150, 630)),
+    ("text_rally_3min", "pb-hunt/pbh-search-rally-time", (166, 602, 229, 626)),
+    ("title_rally_target", "pb-hunt/pbh-search-rally-squad", (95, 24, 205, 56)),
+    ("btn_rally_back", "pb-hunt/pbh-search-rally-squad", (10, 12, 76, 64)),
+    ("text_withdraw_all", "pb-hunt/pbh-search-rally-squad", (6, 1239, 130, 1261)),
+    ("text_quick_select", "pb-hunt/pbh-search-rally-squad-none", (6, 1239, 133, 1261)),
+    ("btn_troop_plus", "pb-hunt/pbh-search-rally-squad", (634, 694, 684, 742)),
+    ("text_rally_deploy", "pb-hunt/pbh-search-rally-squad-one", (507, 1186, 591, 1212)),
 )
 
 # name, reference image, region: white mask of a symbol, matched like paw_mask & co (SPEC 3.5)

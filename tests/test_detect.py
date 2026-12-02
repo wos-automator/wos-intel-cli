@@ -18,6 +18,7 @@ from wos_intel.detect import (
     State,
     Status,
     Tier,
+    Toggle,
     hue_distance,
     normalize_glyph,
 )
@@ -454,6 +455,13 @@ def test_covered_mission_expiry_is_unreadable(detector: Detector) -> None:
         ("hunt-2-world-no-popup", (5, 6)),
         ("world-target-vanished", (3, 6)),
         ("hunt-2-world-attack", (1, 6)),
+        # the panel stands 24 px lower on the Polar Terror references (SPEC.md §9.1)
+        ("pb-hunt/pbh-search-icon", (1, 6)),
+        ("pb-hunt/pbh-hunting-rally-message", (2, 6)),
+        ("pb-hunt/pbh-hunting-three-of-six", (3, 6)),
+        ("pb-hunt/pbh-hunting-five-of-six", (5, 6)),
+        ("pb-hunt/pbh-search-level-8", (1, 6)),
+        ("pb-hunt/pbh-stamina-red-back", (1, 6)),
     ],
 )
 def test_march_counter(detector: Detector, name: str, marches: tuple[int, int]) -> None:
@@ -461,7 +469,17 @@ def test_march_counter(detector: Detector, name: str, marches: tuple[int, int]) 
     assert detector.read_marches(load_ref(name)) == marches
 
 
-@pytest.mark.parametrize("name", ["boss-2-world-no-popup", "intel-x", "hunt-3-deploy"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "boss-2-world-no-popup",
+        "intel-x",
+        "hunt-3-deploy",
+        # the target popup covers the digits, the word "Marching" stays visible
+        "pb-hunt/pbh-search-rally-dialog",
+        "pb-hunt/pbh-stamina-red-rally",
+    ],
+)
 def test_march_counter_is_none_without_the_panel(detector: Detector, name: str) -> None:
     assert detector.read_marches(load_ref(name)) is None
 
@@ -497,3 +515,130 @@ def test_annotate_returns_a_marked_copy(detector: Detector) -> None:
 
     assert out.shape == image.shape
     assert not np.array_equal(out, image)
+
+
+# ---------------------------------------------------------------------- Polar Terror (US-7.1)
+
+PB = "pb-hunt/"
+
+
+@pytest.mark.parametrize(
+    ("name", "state"),
+    [
+        ("pbh-search-icon", State.WORLD),
+        ("pbh-hunting-rally-message", State.WORLD),
+        ("pbh-hunting-three-of-six", State.WORLD),
+        ("pbh-hunting-five-of-six", State.WORLD),
+        ("pbh-stamina-red-back", State.WORLD),
+        ("pbh-search-select-polarterror", State.SEARCH),
+        ("pbh-search-level-8", State.SEARCH),
+        ("pbh-search-rally-dialog", State.RALLY_TARGET),
+        ("pbh-stamina-red-rally", State.RALLY_TARGET),
+        ("pbh-search-rally-time", State.RALLY_TIME),
+        ("pbh-search-rally-squad", State.RALLY_SQUAD),
+        ("pbh-search-rally-squad-none", State.RALLY_SQUAD),
+        ("pbh-search-rally-squad-one", State.RALLY_SQUAD),
+        ("pbh-stamina-red-deploy", State.RALLY_SQUAD),
+        ("pbh-stamina-restored", State.RALLY_SQUAD),
+        ("pbh-stamina-dialog", State.UNKNOWN),
+        ("pbh-stamina-warm-welcome", State.UNKNOWN),
+        ("pbh-stamina-use-item", State.UNKNOWN),
+    ],
+)
+def test_polar_terror_states(detector: Detector, name: str, state: State) -> None:
+    assert detector.detect_state(load_ref(PB + name)).state is state
+
+
+@pytest.mark.parametrize(
+    ("name", "key", "point"),
+    [
+        ("pbh-search-icon", "btn_world_search", (45, 875)),
+        ("pbh-search-select-polarterror", "btn_search", (360, 1215)),
+        ("pbh-search-select-polarterror", "text_polar_terror", (244, 946)),
+        ("pbh-search-rally-dialog", "btn_rally", (361, 478)),
+        ("pbh-search-rally-time", "btn_hold_rally", (360, 810)),
+        ("pbh-search-rally-time", "text_rally_3min", (197, 614)),
+        ("pbh-search-rally-squad", "text_rally_deploy", (549, 1199)),
+        ("pbh-search-rally-squad", "btn_rally_back", (43, 38)),
+    ],
+)
+def test_polar_terror_tap_targets(
+    detector: Detector, name: str, key: str, point: tuple[int, int]
+) -> None:
+    match = detector.detect_state(load_ref(PB + name)).matches[key]
+
+    assert abs(match.x - point[0]) <= POSITION_TOLERANCE
+    assert abs(match.y - point[1]) <= POSITION_TOLERANCE
+
+
+@pytest.mark.parametrize(
+    ("name", "at_max"),
+    [
+        ("pbh-search-select-polarterror", False),
+        ("pbh-search-level-8", True),
+        ("pbh-search-rally-dialog", True),
+        ("pbh-search-icon", None),
+    ],
+)
+def test_search_level_at_its_maximum(detector: Detector, name: str, at_max: bool | None) -> None:
+    assert detector.search_level_at_max(load_ref(PB + name)) is at_max
+
+
+def test_level_plus_is_the_blue_one(detector: Detector) -> None:
+    plus = detector.level_plus(load_ref(PB + "pbh-search-select-polarterror"))
+
+    assert plus is not None
+    assert abs(plus.x - 487) <= POSITION_TOLERANCE and abs(plus.y - 1054) <= POSITION_TOLERANCE
+    assert detector.level_plus(load_ref(PB + "pbh-search-level-8")) is None
+
+
+def test_rally_time_checked(detector: Detector) -> None:
+    image = load_ref(PB + "pbh-search-rally-time")
+    assert detector.rally_time_checked(image)
+
+    image[592:632, 108:152] = image[592:632, 372:416]  # the empty box of "5 min"
+    assert not detector.rally_time_checked(image)
+
+
+@pytest.mark.parametrize(
+    ("name", "toggle", "troops", "red"),
+    [
+        ("pbh-search-rally-squad", Toggle.WITHDRAW_ALL, 172470, False),
+        ("pbh-search-rally-squad-none", Toggle.QUICK_SELECT, 0, False),
+        ("pbh-search-rally-squad-one", Toggle.WITHDRAW_ALL, 1, False),
+        ("pbh-stamina-red-deploy", Toggle.WITHDRAW_ALL, 172470, True),
+        ("pbh-stamina-restored", Toggle.WITHDRAW_ALL, 172470, False),
+    ],
+)
+def test_polar_terror_values(
+    detector: Detector, name: str, toggle: Toggle, troops: int, red: bool
+) -> None:
+    image = load_ref(PB + name)
+    found = detector.troop_toggle(image)
+
+    assert found is not None and found[0] is toggle
+    assert detector.read_troops(image) == troops
+    assert detector.deploy_cost_red(image) is red
+
+
+def test_squad_values_are_none_elsewhere(detector: Detector) -> None:
+    image = load_ref(PB + "pbh-search-icon")
+
+    assert detector.troop_toggle(image) is None
+    assert detector.read_troops(image) is None
+    assert not detector.deploy_cost_red(image)
+
+
+def test_troop_plus_buttons(detector: Detector) -> None:
+    pluses = detector.troop_plus_buttons(load_ref(PB + "pbh-search-rally-squad-none"))
+
+    assert len(pluses) == 3
+    for plus, y in zip(pluses, (718, 857, 997), strict=True):
+        assert abs(plus.x - 659) <= POSITION_TOLERANCE
+        assert abs(plus.y - y) <= POSITION_TOLERANCE
+
+
+def test_intel_deploy_screen_stays_deploy(detector: Detector) -> None:
+    """The Intel hunt's Deploy screen has the same "Target:" title as the rally squad."""
+    assert detector.detect_state(load_ref("hunt-3-deploy")).state is State.DEPLOY
+    assert detector.detect_state(load_ref("boss-3-deploy")).state is State.DEPLOY

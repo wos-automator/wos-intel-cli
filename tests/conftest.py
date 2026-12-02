@@ -37,7 +37,7 @@ EXPERT_AREA = (10, 165, 105, 255)
 EVENT_AREA = (560, 1100, 720, 1280)  # Flame and Fangs icon with its countdown 07:52:41
 BOSS_AREA = (450, 620, 590, 790)  # running boss of intel-boss-running.png at 518,700
 MAP_SNOW = (224, 207, 201)
-MARCH_COUNTER = (185, 195, 250, 232)  # "N/M" of "Marching N/M" on the world map
+MARCH_HEADER = (0, 195, 250, 234)  # "Marching N/M" on the world map, word and counter
 
 BOSS: Point = (518, 700)
 TENT: Point = (287, 351)
@@ -116,7 +116,7 @@ def add_event(image: Image) -> Image:
 def with_busy_queues(image: Image) -> Image:
     """A world map whose march counter shows 6/6, pasted from hunt-2-world-queues-busy.png."""
     out = image.copy()
-    x0, y0, x1, y1 = MARCH_COUNTER
+    x0, y0, x1, y1 = MARCH_HEADER
     out[y0:y1, x0:x1] = load_ref("hunt-2-world-queues-busy")[y0:y1, x0:x1]
     return out
 
