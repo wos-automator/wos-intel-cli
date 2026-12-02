@@ -1,4 +1,4 @@
-"""Command line interface: ``python -m wos_intel run|detect|snap`` (TS-1.2)."""
+"""Command line interface: ``python -m wos_intel run|detect|snap`` (TS-1.2, TS-6.2)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from wos_intel.adb import Adb, AdbError
 from wos_intel.config import Config, ConfigError, load_config
 from wos_intel.detect import DetectError, Detector, Image, State
 from wos_intel.flow import INTEL_STATES, Runner
+from wos_intel.hunt import PolarTerrorHunt
 from wos_intel.state import StateStore
 
 log = logging.getLogger("wos_intel")
@@ -22,6 +23,8 @@ log = logging.getLogger("wos_intel")
 EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_USAGE = 2
+
+MODES: dict[str, type[Runner]] = {"intel": Runner, "polar-terror-hunt": PolarTerrorHunt}
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -35,6 +38,12 @@ def _build_parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", help="claim rewards and start all available missions")
     run.add_argument("--dry-run", action="store_true", help="detect and log, never tap")
     run.add_argument("--debug", action="store_true", help="save annotated screenshots per step")
+    run.add_argument(
+        "--mode",
+        choices=sorted(MODES),
+        default="intel",
+        help="intel: Intel missions (default); polar-terror-hunt: rallies against Polar Terrors",
+    )
 
     detect = commands.add_parser("detect", help="run the detection on an image file")
     detect.add_argument("image", type=Path)
@@ -45,8 +54,8 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _run(config: Config, dry_run: bool, debug: bool) -> int:
-    runner = Runner(
+def _run(config: Config, dry_run: bool, debug: bool, mode: str = "intel") -> int:
+    runner = MODES[mode](
         config,
         Adb(config.device),
         Detector(config),
@@ -56,7 +65,8 @@ def _run(config: Config, dry_run: bool, debug: bool) -> int:
         failure_dir=config.path(config.paths.debug),
     )
     outcome = runner.run()
-    log.info("finished: %s (%d mission(s) started)", outcome.value, runner.missions_started)
+    started = "rally(s)" if isinstance(runner, PolarTerrorHunt) else "mission(s)"
+    log.info("finished: %s (%d %s started)", outcome.value, runner.missions_started, started)
     return EXIT_OK if outcome.ok else EXIT_FAILED
 
 
@@ -138,7 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         config = load_config(args.config)
         if args.command == "run":
-            return _run(config, args.dry_run, args.debug)
+            return _run(config, args.dry_run, args.debug, args.mode)
         if args.command == "detect":
             return _detect(config, args.image)
         return _snap(config, args.name, args.force)
