@@ -1,0 +1,30 @@
+[[US-7.3]]
+=== US-7.3 Fill the march queues and end on red stamina
+
+Status:: Open +
+Effort:: 3 h +
+Traces to:: <<TS-6.3>>, <<FR-6.4>>, <<FR-6.5>>
+
+As the operator, I want the hunt to start rallies until the march queues are full, to wait for a
+free queue, and to stop when the stamina is red, so that it runs unattended until the stamina is
+used up and never opens the stamina dialog.
+
+.Acceptance criteria
+. Rallies start while the counter shows a free queue; at "Marching 6/6" the hunt waits.
+. While it waits, it looks at the counter every 30 s; the first free counter starts the next
+  rally. An unreadable counter is waited for like a full one.
+. No free queue within 15 min ends the run with "all march queues busy" (exit 0).
+. A red stamina cost on the rally squad: the back arrow is tapped, the deploy button never, and
+  the run ends with "not enough stamina" (exit 0).
+
+.Technical tasks
+. `_await_free_queue` and the end on red stamina in `PolarTerrorHunt` (<<TS-6.3>>).
+. `[polar]` keys `queue_poll`, `queue_timeout`.
+
+.Test criteria
+* Unit test: none, see US-7.1 for the counter and the cost colour.
+* Component test (`tests/test_hunt.py`): queues filled up to 6/6 over the world maps of
+  `ref/pb-hunt/` and `ref/hunt-2-world-queues-busy.png`; the wait looks every 30 s and resumes on a
+  free counter; unreadable counter; timeout; red cost on `pbh-stamina-red-deploy.png`.
+* Integration test: none, the settings are covered by US-7.1.
+* Blackbox test: none, the hunt needs the device; manual run on the device.

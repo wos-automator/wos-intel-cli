@@ -1,0 +1,16 @@
+[[FR-6.5]]
+=== FR-6.5 End on red stamina
+
+The hunt ends when the stamina no longer pays for a rally (SPEC.md §9.5).
+
+.Acceptance criteria
+. On the rally squad, a red stamina cost on the deploy button ends the hunt: it does not deploy,
+  leaves the squad with its back arrow to the world map and ends regularly with "not enough
+  stamina" (exit code 0).
+. A white cost lets the rally go on; the cost on "Rally" of the target popup does not decide, as
+  it stays white when the stamina does not suffice.
+. The hunt never refills the stamina: it never taps "Deploy" with a red cost, so the stamina
+  dialog "Obtain more" does not open. Refilling is a later version (SPEC.md §9.5).
+
+Stakeholder need:: SPEC.md §9.5 +
+Effort:: 1 h

@@ -9,3 +9,5 @@ include::ADR-1-template-matching-instead-of-ocr-engine.adoc[]
 include::ADR-2-adb-binary-as-subprocess.adoc[]
 
 include::ADR-3-fake-game-instead-of-emulator-tests.adoc[]
+
+include::ADR-4-polar-terror-hunt-as-own-runner.adoc[]

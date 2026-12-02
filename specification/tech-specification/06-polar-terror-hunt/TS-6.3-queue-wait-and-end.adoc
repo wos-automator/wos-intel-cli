@@ -1,0 +1,26 @@
+[[TS-6.3]]
+=== TS-6.3 Queue wait and end on red stamina
+
+Implements <<FR-6.4>> and <<FR-6.5>>; part of `hunt.PolarTerrorHunt` (<<TS-6.2>>).
+
+`_await_free_queue() -> Screen`:
+
+* Look at the screen; anything but `WORLD` goes through `_to_world()` first (`None`:
+  `StepFailed`). `Detector.read_marches` (<<TS-2.3>>) with N < M returns the screen.
+* N ≥ M or unreadable: the first time, remember `clock()` and log `all march queues busy (N/M)`
+  or `march counter unreadable`, with the next look in `polar.queue_poll` s. Each further
+  look follows after `polar.queue_poll` s of `sleep`. When `clock()` minus the start reaches
+  `polar.queue_timeout`, raise `RunEnded(Outcome.QUEUES_BUSY)`.
+* The wait ends with the first free counter (log `march queue free (N/M)`).
+
+End on red stamina: on `RALLY_SQUAD`, before the troops are touched, `deploy_cost_red` taps
+`btn_rally_back`, expects `WORLD` and raises `RunEnded(Outcome.OUT_OF_STAMINA)` ("not enough
+stamina", `ok`). The deploy button is never tapped with a red cost, so the stamina dialog does
+not open. The cost on `btn_rally` is not read: it stays white (`pbh-stamina-red-rally.png`).
+
+Settings: `[polar]` `queue_poll`, `queue_timeout`.
+
+Checked by `tests/test_hunt.py`: `test_queues_are_filled_until_the_counter_is_full`,
+`test_full_queues_are_looked_at_every_30_s_until_one_is_free`,
+`test_unreadable_counter_is_waited_for_like_a_full_one`, `test_queues_busy_too_long_end_the_hunt`,
+`test_red_stamina_ends_the_hunt_without_deploying`.

@@ -26,3 +26,9 @@ Feature: Command line interface
       | arguments |
       |           |
       | fly       |
+
+  @AT-1.3 @FR-6.1
+  Scenario: An unknown mode is a usage error that names the modes
+    When I run wos-intel with the arguments "run --mode fishing"
+    Then the exit code is 2
+    And the usage names the modes intel and polar-terror-hunt

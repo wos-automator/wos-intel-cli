@@ -1,0 +1,65 @@
+[[TS-6.1]]
+=== TS-6.1 Polar Terror detection
+
+Implements <<FR-6.2>>; realises LF-2 and LF-3 in `detect`.
+
+Templates (colour, `REQUIRED_TEMPLATES`), cut from `ref/pb-hunt/` by `tools/cut_templates.py`,
+each searched in `regions.<name>` against `buttons.threshold`:
+
+[cols="2,3"]
+|===
+|Template |What it shows
+
+|`btn_world_search` |the magnifier button on the left of the world map
+|`text_polar_terror` |the label "Polar Terror" of its tile in the search panel
+|`btn_level_plus`, `btn_level_plus_max` |the plus of the level slider, blue and grey (highest level)
+|`btn_search` |the blue "Search" button of the search panel
+|`btn_rally` |"Rally" on the orange button of the target popup
+|`title_hold_rally`, `btn_hold_rally` |title and button "Hold a rally" of the rally time dialog
+|`text_rally_3min`, `check_rally_time` |the label "3 min" and the green check mark of a selected rally time
+|`title_rally_target` |"Target:" of the squad title (rally squad and Deploy screen of the Intel run)
+|`btn_rally_back` |the back arrow top left of the squad screen
+|`text_withdraw_all`, `text_quick_select` |the two labels of the troop toggle
+|`btn_troop_plus` |the plus of a troop row
+|`text_rally_deploy` |the word "Deploy" of the deploy button, without its cost
+|===
+
+`detect_state` checks the new states between the existing ones (<<TS-2.1>>):
+
+* `RALLY_SQUAD`: `title_rally_target` and `text_rally_deploy`, checked right after `DEPLOY`.
+  The Deploy screen of the Intel hunt shows the same title and word; its `btn_deploy` (with the
+  cost 10) is checked first and keeps it `DEPLOY`. Matches `text_rally_deploy`, `btn_rally_back`.
+* `RALLY_TIME`: `title_hold_rally`; matches `btn_hold_rally` and, if found, `text_rally_3min`.
+* `RALLY_TARGET`: `btn_rally`; match `btn_rally`.
+* `SEARCH`: `btn_search`; matches `btn_search` and, if found, `text_polar_terror`.
+* These three are checked after `MISSION_DIALOG` and before `WORLD_TARGET`, in this order: the
+  popup of `RALLY_TARGET` lies over the search panel.
+* `WORLD` additionally carries `btn_world_search` when it is found.
+
+Values (`None` when the screen does not show them):
+
+* `search_level_at_max(image) -> bool | None`: `True` if `btn_level_plus_max` is found, `False`
+  if `btn_level_plus` is, `None` otherwise. The two score 0.85 against each other.
+* `level_plus(image) -> Match | None`: the blue plus.
+* `rally_time_checked(image) -> bool`: `check_rally_time` is found.
+* `troop_toggle(image) -> tuple[Toggle, Match] | None`: `Toggle.WITHDRAW_ALL` or
+  `Toggle.QUICK_SELECT` by the better of the two label templates.
+* `read_troops(image) -> int | None`: the troop counter "N/M" in `polar.troops_region`, read
+  like the march counter (<<TS-2.3>>): N is the troops set.
+* `deploy_cost_red(image) -> bool`: in `polar.cost_region` (the digits of the cost), the
+  fraction of pixels with saturation ≥ `polar.cost_min_saturation`, value ≥
+  `polar.cost_min_value` and a hue within `polar.cost_red_hue` of 0 reaches
+  `polar.cost_red_min_fraction`. Measured: 547 of 1200 pixels on
+  `pbh-stamina-red-deploy.png`, 0 on the white costs.
+* `troop_plus_buttons(image) -> list[Match]`: every match of `btn_troop_plus` in its region,
+  top to bottom, at least the template height apart.
+
+`detect` on the command line logs these values (<<TS-1.2>>).
+
+Settings: `regions.<template>` for the templates above, `[polar]` `troops_region`,
+`cost_region`, `cost_red_hue`, `cost_min_saturation`, `cost_min_value`,
+`cost_red_min_fraction`.
+
+Checked by the acceptance scenarios of <<FR-6.2>> and by `tests/test_detect.py`:
+`test_polar_terror_states`, `test_polar_terror_values`, `test_troop_plus_buttons`, and
+`test_states` for the screenshots outside `ref/pb-hunt/`.

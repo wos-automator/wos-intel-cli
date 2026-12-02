@@ -1,7 +1,7 @@
 [[TS-2.3]]
 === TS-2.3 Digit OCR
 
-Implements <<FR-2.5>> and <<FR-2.7>>.
+Implements <<FR-2.5>>, <<FR-2.7>> and the troop counter of <<FR-6.2>>.
 
 * `segment_glyphs(image, lo, hi, min_height_ratio, min_height, max_aspect)`: white mask of the
   region, connected components, components lower than `min_height` or lower than
@@ -19,8 +19,14 @@ Implements <<FR-2.5>> and <<FR-2.7>>.
   and seconds above 59 give `None`. The letters of "Refreshes In" left of them are ignored.
   Stamina and timer are checked by `tests/test_detect.py` and by the acceptance scenarios of
   <<FR-2.5>>.
-* `read_marches(image) -> tuple[int, int] | None`: the glyphs of `ocr.march_region`,
-  the "N/M" right of the word "Marching". Exactly one glyph scores below
+* `read_marches(image) -> tuple[int, int] | None`: the word "Marching" is found first
+  (template `text_marching`, cut from `ref/pb-hunt/pbh-search-icon.png`, in
+  `regions.text_marching`); without it the result is `None`. `ocr.march_region` is the "N/M"
+  right of the word when the word stands at the height `ocr.march_label_y`; it is shifted
+  vertically by the difference to the height where the word was found (y 214 on the references
+  of the Intel run, y 238 on those of `ref/pb-hunt/`). On the target popup of the Polar Terror
+  hunt the word is visible but the popup covers the digits: two glyphs fail the digit
+  templates, so the result is `None`. Exactly one glyph scores below
   `glyph_threshold` against every digit template: the "/" (best score 0.43, the digits ≥ 0.85
   on the references). The glyphs left of it are N, the ones right of it M; both must be
   non-empty and every digit must reach `glyph_threshold`, otherwise `None`. A collapsed panel
@@ -28,8 +34,9 @@ Implements <<FR-2.5>> and <<FR-2.7>>.
   `test_march_counter` (`hunt-2-world-queues-busy` 6/6, `hunt-2-world-no-popup` 5/6,
   `world-target-vanished` 3/6, `hunt-2-world-attack` 1/6) and
   `test_march_counter_is_none_without_the_panel` (`boss-2-world-no-popup` with the collapsed
-  panel, `intel-x`, `hunt-3-deploy`). The `detect` command does not report the counter yet, so
-  it has no acceptance scenario.
+  panel, `intel-x`, `hunt-3-deploy`, `pbh-search-rally-dialog`). The `detect` command reports
+  the counter (<<TS-1.2>>); the acceptance scenario of <<FR-2.7>> checks it on the references
+  of both runs.
 
 `tools/cut_templates.py` generates the digit templates from `ref/`: stamina (0, 2, 3, 4, 5, 7),
 refresh timer (0, 1, 2, 5, 6, 7, 9) and the troop and power numbers of the Deploy screen

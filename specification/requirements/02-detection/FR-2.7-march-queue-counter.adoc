@@ -9,7 +9,10 @@ out of how many there are (M).
 . N and M are read as separate numbers; the "/" between them is never taken for a digit.
 . With the marching panel collapsed to the left edge, and on screens without the counter, the
   result is "unreadable", never a guessed number.
+. The counter is found wherever the marching panel stands: its height on the screen changes
+  with the icons above it (SPEC.md §9.1).
+. A popup that covers the counter makes it unreadable, never a number of the popup.
 . On the reference screenshots of the world map the counter reads what the screens show.
 
-Stakeholder need:: SPEC.md §5 (Busy march queues) +
+Stakeholder need:: SPEC.md §5 (Busy march queues), SPEC.md §9.1 +
 Effort:: 2 h

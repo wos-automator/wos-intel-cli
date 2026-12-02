@@ -1,0 +1,21 @@
+[[FR-6.1]]
+=== FR-6.1 Polar Terror hunt mode
+
+The operator chooses the Polar Terror hunt instead of the Intel run with the mode
+`polar-terror-hunt` on the command line (SPEC.md §9).
+
+.Acceptance criteria
+. `run --mode polar-terror-hunt` starts the Polar Terror hunt; `run` without a mode, and
+  `run --mode intel`, start the Intel run as before. An unknown mode is a usage error that names
+  the modes.
+. The device check of <<FR-1.2>> runs first.
+. The hunt works from the world map. If the game shows another screen, the hunt leaves it with
+  BACK, as the recovery of <<FR-3.6>> does, until the world map shows; if it does not, the run
+  ends with "game is not on the world map" and exit code 1. A "Quit game?" confirmation is only
+  ever answered with "Cancel" (<<FR-4.1>>).
+. `--dry-run` reports what it would tap first and ends without tapping or pressing BACK.
+. The log of the hunt names every rally started and, at the end, the outcome and the number of
+  rallies started; exit codes as in <<FR-1.3>>.
+
+Stakeholder need:: SPEC.md §9 +
+Effort:: 2 h

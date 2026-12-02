@@ -19,17 +19,22 @@ Intel button:: The round button on the right of the world map that opens the Int
 Intel screen:: The screen with the mission symbols, the stamina top right and the "Refreshes In" timer.
 March queue:: A slot for troops under way; a hunt or boss needs a free one; the world map shows "Marching N/M".
 Mission dialog:: The dialog a tap on a symbol opens: the pin with the type, rewards, "Intel Expires In" and the View button.
+Polar Terror:: A beast on the world map that is hunted by a rally; found through the search panel, level 1 to 8; the subject of the Polar Terror hunt (SPEC.md §9).
 Pin:: The drop-shaped marker of a mission: a white symbol in a dark disc with a coloured rim; on the Intel screen, in the mission dialog and above the target on the world map.
 Popup:: The window above the target on the world map with the mission name and the action button.
 Prevail hint:: "You are quite likely to prevail" on the Deploy screen; required for a hunt, ignored for the boss.
 Reference screenshot:: A screenshot of the device in `ref/`, taken with `snap`; source of templates and oracle of the tests.
 Refresh cycle:: The period after which the Intel screen offers new missions, shown as "Refreshes In: HH:MM:SS"; the boss is attacked once per cycle.
+Rally:: An attack that alliance members join before it starts; the Polar Terror hunt holds 3 minute rallies with one troop of its own.
+Rally squad:: The squad screen of a rally, title "Target: <beast>", with the troop toggle and "Deploy" with the stamina cost 25.
 Rescue:: Mission type (tent) that starts at once with the Rescue button; no deploy step.
 Rewards screen:: The screen after Claim All; left with a tap top centre.
-Stamina:: The resource every mission costs, shown top right on the Intel screen (<<FR-2.5>>); too little ends the run.
+Search panel:: The panel of the magnifier button on the world map: categories (Polar Terror and others), level slider and "Search".
+Stamina:: The resource every mission and rally costs, shown top right on the Intel screen (<<FR-2.5>>) and top left on the world map; too little ends the run.
 State:: The classification of a screenshot (`INTEL`, `WORLD`, …); the input of every decision.
 Status:: Of a symbol: `AVAILABLE`, `RUNNING` (half transparent) or `DONE` (green check mark).
 Symbol:: A detected pin or boss shield on the Intel screen with type, tier, status and click point.
 Template:: An image in `templates/` the detection matches against a screenshot: a colour cut-out of a button or title, a binary mask of a symbol, or a digit glyph.
 Tier:: The pin colour, `GOLD` > `PURPLE` > `BLUE`; the processing order of the missions.
+Troop toggle:: The left button at the bottom of a squad screen; it reads "Withdraw All" when troops are set (a tap empties them) and "Quick Select" when none are (a tap fills them).
 World map:: The game's main map; after View it is centred on the mission's target.

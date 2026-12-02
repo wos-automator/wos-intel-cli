@@ -1,0 +1,22 @@
+[[FR-6.2]]
+=== FR-6.2 Polar Terror screens
+
+Every screenshot of the Polar Terror hunt is classified as the screen it shows, and the values
+the hunt decides on are read from it (SPEC.md §9.1).
+
+.Acceptance criteria
+. Four new screen states: `SEARCH` (the search panel of the world map), `RALLY_TARGET` (the
+  popup of a found beast with "Rally", over the search panel), `RALLY_TIME` (the "Hold a rally"
+  dialog) and `RALLY_SQUAD` (the squad screen of a rally, with "Deploy" and a stamina cost that
+  is not the hunt cost of the Intel run). The world map with the search button stays `WORLD`.
+. On the search panel the detection tells whether the search level is at its highest value (the
+  plus button is grey).
+. On the rally squad the detection reads the label of the troop toggle ("Withdraw All" or
+  "Quick Select"), the number of troops set, and whether the stamina cost on the deploy button
+  is red.
+. The detection of a screenshot file reports these values next to the state.
+. On the reference screenshots of `ref/pb-hunt/` every value is read as the screen shows it, and
+  every reference screenshot outside `ref/pb-hunt/` keeps its state (<<FR-2.1>>).
+
+Stakeholder need:: SPEC.md §9.1 +
+Effort:: 4 h

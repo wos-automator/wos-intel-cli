@@ -1,0 +1,24 @@
+[[FR-6.3]]
+=== FR-6.3 Rally with one troop
+
+One rally: search a level 8 Polar Terror beast and hold a 3 minute rally against it with exactly
+one troop (SPEC.md §9.2).
+
+.Acceptance criteria
+. From the world map the hunt opens the search panel, selects "Polar Terror", raises the level
+  until it is at its highest value (8), searches, and taps "Rally" on the beast found.
+. In the rally time dialog the rally time is 3 minutes: the preselected "3 min" is kept, a rally
+  time that is not "3 min" is changed to it. Then it taps "Hold a rally".
+. On the rally squad it empties the troops: while the toggle reads "Quick Select" it taps it,
+  then it taps "Withdraw All" once, until the troops read 0.
+. It then adds exactly one troop of any kind: one tap on the plus of a troop row; a row whose
+  plus adds no troop is left for the next row. If no row adds a troop, the rally is not deployed.
+. It taps "Deploy" only with exactly one troop set, and the rally counts as started once the
+  world map shows again.
+. Every tap goes to a target recognised on the current screenshot (<<FR-4.1>>); every step waits
+  for the screen it leads to, as in <<FR-3.4>>. A step that fails is recovered as in <<FR-3.6>>,
+  back to the world map; three failed rallies in a row end the run with exit code 1.
+. The upper limit of <<FR-4.3>> counts the rallies of a run.
+
+Stakeholder need:: SPEC.md §9.2 +
+Effort:: 5 h

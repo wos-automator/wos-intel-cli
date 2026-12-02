@@ -1,0 +1,11 @@
+== Polar Terror Hunt
+
+The detection of the Polar Terror screens lives in `detect` (LF-2, LF-3), the hunt itself in the
+module `hunt` (LF-4, LF-5, LF-6) as a second runner on the primitives of `flow.Runner`
+(<<ADR-4>>). The command line chooses the runner by the mode of `run` (<<TS-1.2>>).
+
+include::TS-6.1-polar-terror-detection.adoc[]
+
+include::TS-6.2-polar-terror-hunt-runner.adoc[]
+
+include::TS-6.3-queue-wait-and-end.adoc[]
