@@ -19,3 +19,4 @@ Read only the section you need.
 - [§6 Safety](specification/stakeholder/06-safety.md)
 - [§7 Operation](specification/stakeholder/07-operation.md)
 - [§8 Project structure](specification/stakeholder/08-project-structure.md)
+- [§9 Polar Terror hunt](specification/stakeholder/09-polar-terror-hunt.md) (§9.1–§9.6)
