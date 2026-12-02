@@ -1,0 +1,38 @@
+[[ADR-4]]
+=== ADR-4 The Polar Terror hunt is its own runner on the primitives of the Intel run
+
+Status:: Proposed +
+Motivated by:: <<FR-6.1>>, <<FR-6.3>>, <<FR-6.4>>, <<FR-6.5>>
+
+.Context
+The stakeholder asks for the Polar Terror hunt as "an addition and a separate game mode"
+(SPEC.md §9). It shares nothing of the Intel run's decisions (no Intel screen, no mission
+symbols, no claims, no event phases), but all of its mechanics: fresh screenshots, a tap on a
+recognised target followed by polling for the expected screen, hint bubbles, the reconnect
+after a login elsewhere, BACK-based recovery, the failure counter and the debug and failure
+screenshots. `flow.Runner` holds those mechanics as methods next to the Intel run loop; the
+module has about 800 lines.
+
+.Decision
+A new module `hunt` with `PolarTerrorHunt`, a subclass of `flow.Runner`. It overrides `run()`
+with its own loop (rally cycle, wait for a free queue, end on red stamina) and uses the
+runner's primitives (`_observe`, `_expect`, `_tap`, `_tap_match`, `_back`, `_save_failure`)
+unchanged. `__main__` chooses the runner by the mode of `run`.
+
+.Alternatives
+* A mode switch inside `flow.Runner`: one class with two unrelated state machines; every Intel
+  method would have to ignore the hunt and the other way round, in a module that is already
+  the largest.
+* A separate runner that copies the primitives: no coupling, but two copies of the polling,
+  hint, reconnect and recovery code that have to be fixed twice; the defects of 0.1.1 were
+  fixed in exactly these primitives.
+* Extracting the primitives into a base class first: the cleanest structure, but a refactoring
+  of the Intel run without a requirement behind it; possible later, when a third mode appears.
+
+.Consequences
+* The hunt inherits every fix of the primitives, and its tests run on the same fake game
+  (<<ADR-3>>).
+* `hunt` depends on protected methods of `flow.Runner`; a change of their behaviour has to be
+  checked against both run loops. The tests of both modules run in every `check`.
+* `Runner.__init__` sets up Intel state the hunt does not use (attempted targets, event phase);
+  it is harmless but visible.

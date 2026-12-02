@@ -1,10 +1,11 @@
 == Building Block View
 
-One Python package, `wos_intel/`, with seven modules: the layout the stakeholder proposed
-(SPEC.md §8) plus `config` and `event`. Next to it are `templates/`, `ref/`, `tests/`, `tools/`
+One Python package, `wos_intel/`, with eight modules: the layout the stakeholder proposed
+(SPEC.md §8) plus `config`, `event` and `hunt`. Next to it are `templates/`, `ref/`, `tests/`, `tools/`
 and `config.toml` (see Context and Scope). Dependencies point downwards only:
 `flow` never imports `adb`; it sees the device through the `Device` protocol it defines
-itself (<<TS-3.1>>), and the command line wires the real `Adb` in. `adb` is the only module
+itself (<<TS-3.1>>), and the command line wires the real `Adb` in. `hunt` builds on the
+primitives of `flow` (<<ADR-4>>). `adb` is the only module
 that starts a process; `detect`, `event` and `config` neither touch the device nor the clock.
 
 [plantuml, building-blocks, svg]
@@ -14,6 +15,7 @@ skinparam componentStyle rectangle
 
 package "wos_intel" {
   [~_~_main~_~_] as main
+  [hunt]
   [flow]
   [detect]
   [event]
@@ -23,6 +25,10 @@ package "wos_intel" {
 }
 
 main --> flow
+main --> hunt
+hunt --> flow
+hunt --> detect
+hunt --> config
 main --> adb
 main --> detect
 main --> state
@@ -38,20 +44,20 @@ adb --> config
 ----
 
 .Allocation of the logical functions (Solution Strategy) to the modules
-[cols="2,1,1,1,1,1,1,1",options="header"]
+[cols="2,1,1,1,1,1,1,1,1",options="header"]
 |===
-|Function |`__main__` |`flow` |`detect` |`event` |`state` |`adb` |`config`
+|Function |`__main__` |`flow` |`hunt` |`detect` |`event` |`state` |`adb` |`config`
 
-|<<LF-1,LF-1 Observe>> |||||| x |
-|<<LF-2,LF-2 Recognise>> ||| x ||||
-|<<LF-3,LF-3 Read values>> ||| x ||||
-|<<LF-4,LF-4 Decide>> || x || x |||
-|<<LF-5,LF-5 Act>> || x |||| x |
-|<<LF-6,LF-6 Recover>> || x |||||
-|<<LF-7,LF-7 Remember>> ||||| x ||
-|<<LF-8,LF-8 Guard>> |||||| x |
-|<<LF-9,LF-9 Operate>> | x |||||| x
-|<<LF-10,LF-10 Report>> | x | x | x ||||
+|<<LF-1,LF-1 Observe>> ||||||| x |
+|<<LF-2,LF-2 Recognise>> |||| x ||||
+|<<LF-3,LF-3 Read values>> |||| x ||||
+|<<LF-4,LF-4 Decide>> || x | x || x |||
+|<<LF-5,LF-5 Act>> || x | x |||| x |
+|<<LF-6,LF-6 Recover>> || x | x |||||
+|<<LF-7,LF-7 Remember>> |||||| x ||
+|<<LF-8,LF-8 Guard>> ||||||| x |
+|<<LF-9,LF-9 Operate>> | x ||||||| x
+|<<LF-10,LF-10 Report>> | x | x | x | x ||||
 |===
 
 `flow` decides which target to tap and `adb` sends the tap (LF-5); the device check is a call
@@ -63,8 +69,8 @@ function; a change of this table is a change of the architecture.
 |Module |Responsibility |Design
 
 |`__main__`
-|Command line `run`, `detect`, `snap`; logging; wires the other modules together and maps
-errors to exit codes
+|Command line `run` (modes `intel` and `polar-terror-hunt`), `detect`, `snap`; logging; wires
+the other modules together and maps errors to exit codes
 |<<TS-1.2>>
 
 |`flow`
@@ -72,10 +78,16 @@ errors to exit codes
 recovery, busy march queues and the pre-event phases; defines the `Device` protocol
 |<<TS-3.1>>, <<TS-3.2>>, <<TS-3.3>>, <<TS-3.5>>, <<TS-3.6>>, <<TS-5.2>>
 
+|`hunt`
+|The Polar Terror hunt: `PolarTerrorHunt`, a `Runner` with its own run loop for the rally
+cycle, the wait for a free march queue and the end on red stamina
+|<<TS-6.2>>, <<TS-6.3>>
+
 |`detect`
 |`Detector`: screen state, mission symbols with status and tier, dialog type and action
-button, digit OCR, event icon; the annotated debug image
-|<<TS-2.1>>, <<TS-2.2>>, <<TS-2.3>>, <<TS-2.4>>, <<TS-5.1>>, <<TS-5.3>>
+button, digit OCR, event icon, the Polar Terror screens and their values; the annotated debug
+image
+|<<TS-2.1>>, <<TS-2.2>>, <<TS-2.3>>, <<TS-2.4>>, <<TS-5.1>>, <<TS-5.3>>, <<TS-6.1>>
 
 |`event`
 |Pure classification of a mission by its expiry relative to the event start

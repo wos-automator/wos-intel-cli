@@ -1,7 +1,7 @@
 [[TS-2.1]]
 === TS-2.1 State detection
 
-Implements <<FR-2.1>>.
+Implements <<FR-2.1>> (and the states of <<FR-6.2>>, <<TS-6.1>>).
 
 `Detector.find(image, name, region=None, threshold=None)` matches one colour template with
 `cv2.matchTemplate(..., TM_CCOEFF_NORMED)` inside the region configured for it
@@ -19,13 +19,17 @@ Implements <<FR-2.1>>.
 |`VICTORY` |`text_tap_anywhere` and `title_victory` |`exit`
 |`DEFEAT` |`text_tap_anywhere` without `title_victory` |`exit`
 |`DEPLOY` |`btn_deploy` |`btn_deploy`
+|`RALLY_SQUAD` |`title_rally_target` and `text_rally_deploy` (<<TS-6.1>>) |`text_rally_deploy`, `btn_rally_back`
 |`SQUAD` |`btn_fight` |`btn_fight`
 |`MISSION_DIALOG` |`btn_view` |`btn_view`
+|`RALLY_TIME` |`title_hold_rally` |`btn_hold_rally`, `text_rally_3min`
+|`RALLY_TARGET` |`btn_rally` |`btn_rally`
+|`SEARCH` |`btn_search` |`btn_search`, `text_polar_terror`
 |`WORLD_TARGET` |action button (<<TS-2.4>>) |`action`
 |`INTEL_CLAIMABLE` |`title_intel` and `btn_claim_all` |`btn_claim_all`
 |`INTEL` |`title_intel` |–
 |`WORLD` |`intel_button` or `intel_button_badge` (with the red badge), each against
-`buttons.intel_button_threshold` |`intel_button`
+`buttons.intel_button_threshold` |`intel_button`, `btn_world_search` if found
 |`UNKNOWN` |otherwise |–
 |===
 

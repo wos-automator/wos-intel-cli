@@ -1,0 +1,16 @@
+== Polar Terror Hunt
+
+A separate mode beside the Intel run (SPEC.md §9): it fills the march queues with rallies
+against level 8 Polar Terror beasts, each sent with a single troop. The alliance members who
+join kill the beast; the leader's troop dies, so its march queue is free again right after the
+attack. The mode ends when the stamina no longer pays for a rally.
+
+include::FR-6.1-polar-terror-hunt-mode.adoc[]
+
+include::FR-6.2-polar-terror-screens.adoc[]
+
+include::FR-6.3-rally-with-one-troop.adoc[]
+
+include::FR-6.4-filling-march-queues.adoc[]
+
+include::FR-6.5-end-on-red-stamina.adoc[]

@@ -1,0 +1,18 @@
+[[FR-6.4]]
+=== FR-6.4 Filling the march queues
+
+The hunt starts rallies one after the other as long as a march queue is free (SPEC.md §9.2,
+§9.4).
+
+.Acceptance criteria
+. Before every rally the hunt reads the march counter "Marching N/M" on the world map
+  (<<FR-2.7>>). Only the counter decides, whatever the rows below it show and whoever started
+  those marches.
+. N < M: the next rally starts. N ≥ M, or an unreadable counter: the hunt waits on the world
+  map and looks at the counter again every 30 seconds (configurable).
+. If no queue is free 15 minutes (configurable) after the hunt began to wait, the run ends
+  regularly with "all march queues busy". A counter that shows a free queue ends the wait.
+. A dry run never waits.
+
+Stakeholder need:: SPEC.md §9.2, §9.4 +
+Effort:: 2 h

@@ -1,0 +1,10 @@
+== Polar Terror Hunt
+
+The separate mode of SPEC.md §9: rallies with one troop against level 8 Polar Terror beasts until
+the march queues are full, then wait for a free queue, until the stamina is red.
+
+include::US-7.1-polar-terror-screens.adoc[]
+
+include::US-7.2-rally-with-one-troop.adoc[]
+
+include::US-7.3-fill-queues-end-on-red-stamina.adoc[]

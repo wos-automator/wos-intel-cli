@@ -1,0 +1,58 @@
+[[TS-6.2]]
+=== TS-6.2 Polar Terror hunt runner
+
+Implements <<FR-6.1>> and <<FR-6.3>>; realises LF-4, LF-5 and LF-6 in `hunt`, following
+<<ADR-4>>.
+
+`hunt.PolarTerrorHunt(Runner)`: same constructor as `Runner` (<<TS-3.1>>); `missions_started`
+counts the rallies. It overrides `run()` and uses `_observe`, `_expect`, `_tap`, `_tap_match`,
+`_back` and `_save_failure` of `Runner`.
+
+`run() -> Outcome`:
+
+. `device.check()`, then `_to_world()`; `None` ends with `Outcome.NOT_ON_WORLD_MAP` ("game is
+  not on the world map", not `ok`). `Reconnected` starts over.
+. Dry run: log `dry run: would tap x,y (btn_world_search)`, return `DRY_RUN`.
+. Loop: `missions_started >= limits.max_missions` returns `MISSION_LIMIT`; otherwise
+  `_rally()`. `RunEnded` returns its outcome, `Reconnected` continues, `StepFailed` counts a
+  failure, saves the failure screenshot and goes back with `_to_world()`; `limits.max_failures`
+  failures in a row return `TOO_MANY_FAILURES`. A started rally resets the counter.
+
+`_to_world() -> Screen | None`: up to `limits.max_back + 1` looks: `WORLD` is returned;
+`QUIT_CONFIRMATION` is answered with its `btn_cancel`; `REWARDS` with `buttons.rewards_exit`;
+a result screen with its `exit`; every other state with BACK. `None` if the world map does not
+show.
+
+`_rally()`:
+
+. `_await_free_queue()` (<<TS-6.3>>) returns the world map with a free queue; it needs the match
+  `btn_world_search`, else `StepFailed`.
+. Tap `btn_world_search`, expect `SEARCH`; tap its `text_polar_terror` (missing: `StepFailed`).
+. `_raise_level()`: up to `polar.max_level_taps` times look at the panel; `search_level_at_max`
+  `True` ends it, `False` taps `level_plus`, `None` is a `StepFailed`; still not at the highest
+  level after the last tap: `StepFailed`.
+. Tap `btn_search`, expect `RALLY_TARGET`; tap `btn_rally`, expect `RALLY_TIME`.
+. `_keep_three_minutes()`: `rally_time_checked` passes; otherwise tap
+  `text_rally_3min` + `polar.rally_time_box_offset` (its check box) and look again; still not
+  checked: `StepFailed`. Then tap `btn_hold_rally`, expect `RALLY_SQUAD`.
+. `deploy_cost_red` ends the hunt (<<TS-6.3>>).
+. `_empty_troops()`: up to `limits.max_back + 1` times: `read_troops` 0 ends it; otherwise tap
+  the toggle at its label + `polar.toggle_tap_offset`, whatever it reads ("Quick Select" fills,
+  "Withdraw All" empties), then look again. Troops unreadable or not 0 at the end: `StepFailed`.
+. `_one_troop()`: tap the plus buttons of `troop_plus_buttons` from the top; after each tap wait
+  up to `timing.expect_timeout` for the troops to change; 1 ends it, 0 tries the next row, any
+  other number or no row left is a `StepFailed` (the rally is not deployed).
+. Tap `text_rally_deploy`, expect `WORLD`; `missions_started += 1`, log
+  `rally N started`.
+
+Settings: `[polar]` `max_level_taps`, `rally_time_box_offset`, `toggle_tap_offset`;
+`[limits]` `max_missions`, `max_back`, `max_failures`; `[timing]` `tap_delay`,
+`poll_interval`, `expect_timeout`.
+
+Checked by `tests/test_hunt.py` on the fake game built from `ref/pb-hunt/` (<<ADR-3>>):
+`test_a_rally_follows_the_flow_of_the_stakeholder`, `test_level_is_raised_until_the_plus_is_grey`,
+`test_rally_time_other_than_three_minutes_is_changed`, `test_toggle_already_empty_is_not_tapped`,
+`test_a_row_without_troops_is_left_for_the_next_one`, `test_no_troop_row_means_no_deploy`,
+`test_hunt_starts_from_another_screen_with_back`, `test_hunt_ends_when_the_world_map_does_not_show`,
+`test_three_failed_rallies_end_the_hunt`, `test_dry_run_taps_nothing`,
+`test_rally_limit_ends_the_hunt`; and by `tests/test_cli.py`: `test_run_chooses_the_runner_by_mode`.
