@@ -24,6 +24,8 @@ Built with agent-skills v0.8.0.
 
 === Documentation
 
+* The usage guide describes the Polar Terror hunt: how to start it, what it needs, one rally
+  step by step, how it ends and its settings; the README lists the mode (<<FR-6.1>>).
 * Architecture overview `architecture-web.adoc` in the structure of arc42: context, solution
   strategy with the logical functions (<<LF-1>> to <<LF-10>>) and their principles, building
   blocks with the allocation of the functions to the modules, cross-cutting concepts, decisions (<<ADR-1>>, <<ADR-2>>,

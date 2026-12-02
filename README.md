@@ -42,6 +42,9 @@ product. It works on the author's setup; on any other setup it has to be treated
 - **Takes the daily expert offer** when no regular mission is left, so it never expires.
 - **Waits for running missions** and collects the rewards with "Claim All" before it ends.
 - **Stops cleanly** when nothing is left to do, the stamina runs out, or something looks wrong.
+- **Polar Terror hunt** as a separate mode: rallies with a single troop against level 8 Polar
+  Terror beasts until the march queues are full, then the next one as soon as a queue is free,
+  until the stamina runs out.
 
 ## How a run works
 
@@ -111,6 +114,7 @@ INFO    symbol HUNT PURPLE AVAILABLE at 261,324 (score 0.94, sat 252)
 | `run` | Claim rewards and start all available missions |
 | `run --dry-run` | Detect and log, never tap |
 | `run --debug` | Additionally save an annotated screenshot per step under `debug/` |
+| `run --mode polar-terror-hunt` | Hold rallies with one troop against level 8 Polar Terror beasts until the stamina runs out |
 | `detect <image>` | Run the detection on a 720×1280 image file and write `<image>.debug.png` |
 | `snap <name>` | Save an ADB screenshot as `ref/<name>.png` |
 
