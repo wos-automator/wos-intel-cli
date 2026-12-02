@@ -1,0 +1,126 @@
+## 9. Polar Terror hunt
+
+- The Polar Terror hunt is an addition and a separate game mode. It does not use the Intel screen.
+- The player starts it with the mode **`polar-terror-hunt`** as command-line argument.
+- The hunt holds **rallies** against Polar Terror beasts found with the world search. Each rally is
+  sent with **exactly one troop** (of any kind) and the preset heroes.
+- Background (stakeholder): the alliance members who join the rally kill the beast, and the leader's
+  single troop dies. Without a surviving troop there is no march back, so the leader's march queue is
+  free again right after the attack.
+- The mode fills the march queues with rallies, one rally after the other, and ends when the stamina is
+  red (9.5).
+
+**Reference images** are in `ref/pb-hunt/`, taken at 720×1280 (§1). All coordinates are approximate.
+
+### 9.1 Screens
+
+| Screen | Distinguishing feature | Reference image |
+|---|---|---|
+| World map (`WORLD`) | Normal world map, bottom right the button reads **"City"**. Left the round **search button** (magnifier, white on dark blue) at ≈ 45,875, below it the globe button. Top left the panel **"Marching n/6"**, below it one row per march ("Gathering", "Rallying", "Returning", …). The panel moves vertically (header at y ≈ 238 here, y ≈ 214 in `ref/hunt-2-world-queues-busy.png`). **Stamina** top left under the avatar (barrel symbol, green bar, e.g. "91", ≈ x 30–90, y 98–118) | [pbh-search-icon.png](../../ref/pb-hunt/pbh-search-icon.png) |
+| Search panel | Panel over the lower part of the map: category tiles in a row (**Beasts, Polar Terror, Great Smelter, Meat, Wo…**, the row continues to the right). The selected tile is framed by four white corner marks (Polar Terror ≈ 245,920). Below: the level label **"Lv.n"** above the slider handle, a minus button (≈ 69,1053), slider, plus button (≈ 487,1053) and the value field (≈ 608,1053). Blue button **"Search"** bottom centre (≈ 360,1215). Bottom right a flag symbol with a timer (≈ 650,1190; presumably the auto-join of rallies, not used). The panel opens with the **level of the last search** (here 6) | [pbh-search-select-polarterror.png](../../ref/pb-hunt/pbh-search-select-polarterror.png) |
+| Search panel, level 8 | "Lv.8", value field "8", slider at the right end, the **plus button is grey**: 8 is the highest level | [pbh-search-level-8.png](../../ref/pb-hunt/pbh-search-level-8.png) |
+| Target popup | The map is centred on the found beast; the search panel stays open below. Popup above the beast: picture with coordinates ("X:456 Y:494") and lifetime ("06:13:47"), title **"Lv. 8 Abyssal Shelldragon"** (≈ 360,260), "Possible Drops", "Recommended Power 1,356,300,000", orange button **"Rally"** with stamina symbol and **25** (≈ 360,491). The cost stays white even when the stamina does not suffice | [pbh-search-rally-dialog.png](../../ref/pb-hunt/pbh-search-rally-dialog.png), [pbh-stamina-red-rally.png](../../ref/pb-hunt/pbh-stamina-red-rally.png) |
+| Rally time dialog | Dialog **"Hold a rally"** (close X ≈ 665,429), "Set Rally Time" with four check boxes: **3 min** (≈ 130,612, preselected with a green check mark), 5 min (≈ 395,612), 10 min (≈ 130,691), 15 min (≈ 395,691). Blue button **"Hold a rally"** (≈ 360,810). Background blurred | [pbh-search-rally-time.png](../../ref/pb-hunt/pbh-search-rally-time.png) |
+| Rally squad | Title **"Target: Abyssal Shelldragon"** top left with back arrow (≈ 41,38). Preset tabs (ILA, Ral, Bt1 …), troop counter "172,470/172,470" (≈ 155,195), power, three hero cards, one row per troop type with minus button, slider, value field and plus button (Helios Infantry, Apex Infantry, Apex Lancer, further rows below). At the bottom the toggle **"Withdraw All"** (≈ 69,1200), Equalize, Balance, march time and blue button **"Deploy 25"** (≈ 548,1217). Opens with the troops of the preset filled | [pbh-search-rally-squad.png](../../ref/pb-hunt/pbh-search-rally-squad.png) |
+| Rally squad, no troops | After "Withdraw All": counter **"0/172,470"**, power 0, all value fields "0", march time 00:00:00, the deploy button is **grey**, orange "!" on the preset tabs ILA, Ral, Bt1. The heroes stay. The toggle now reads **"Quick Select"** | [pbh-search-rally-squad-none.png](../../ref/pb-hunt/pbh-search-rally-squad-none.png) |
+| Rally squad, one troop | After one tap on the plus of the first row (Helios Infantry, ≈ 658,717): value field **"1"** (≈ 475,659), counter "1/172,470", power 7,382, march time 00:00:23, the deploy button is blue again, the toggle reads "Withdraw All" again | [pbh-search-rally-squad-one.png](../../ref/pb-hunt/pbh-search-rally-squad-one.png) |
+| Rally squad, stamina red | The stamina cost on the deploy button is **red "25"** (digits ≈ x 545–585, y 1218–1248) instead of white. Measured in that region: 547 red pixels and no white ones, against 454 white and no red ones with enough stamina | [pbh-stamina-red-deploy.png](../../ref/pb-hunt/pbh-stamina-red-deploy.png) |
+| World map after the rally | Back on the world map: a new row **"Rallying 00:02:53"** with an eye button in the march panel, the march counter one higher, label **"Rally Team: 1"** above the beast. A chat bubble "I have called for a rally against …" shows only for a few seconds (gone 7 s after the deploy). The red skull button on the right (≈ 663,540) counts the rallies of the whole alliance, not those of the mode | [pbh-hunting-rally-message.png](../../ref/pb-hunt/pbh-hunting-rally-message.png) |
+| March queues filling | "Marching 3/6" and "Marching 5/6". At 5/6 two of the rows were not started by the mode ("X:412, Y:525" with a beast symbol, and "Rallying" with a blue symbol – joined alliance rallies) | [pbh-hunting-three-of-six.png](../../ref/pb-hunt/pbh-hunting-three-of-six.png), [pbh-hunting-five-of-six.png](../../ref/pb-hunt/pbh-hunting-five-of-six.png) |
+| March queues full | "Marching **6/6**" | `ref/hunt-2-world-queues-busy.png` |
+| World map after "back" | The back arrow on the rally squad leads straight back to the world map; the search panel is closed | [pbh-stamina-red-back.png](../../ref/pb-hunt/pbh-stamina-red-back.png) |
+
+### 9.2 Flow
+
+```
+start:
+  enter the world map (WORLD)
+
+loop:
+  if the march queue is full ("Marching 6/6"): wait until one queue is free (9.4)
+  tap the search button (magnifier, left)                      → search panel
+  tap the tile "Polar Terror" (selected: framed by four corner marks)
+  set the search level to 8: tap plus until it is grey         → "Lv.8", value field "8"
+  tap "Search" (bottom centre)                                 → target popup
+  tap "Rally 25" in the popup                                  → rally time dialog
+  select "3 min" (preselected with a green check mark)
+  tap "Hold a rally"                                           → rally squad
+  if the stamina cost on the deploy button is red: tap the back arrow → WORLD, end the mode (9.5)
+  empty the troops: the left button is a toggle between "Quick Select" and "Withdraw All";
+        tap it until it reads "Withdraw All", then tap it once more → troops "0", deploy button grey
+  tap the plus of one troop row once (e.g. the first)          → troops "1"
+  tap "Deploy 25"                                              → WORLD, "Rallying" row, counter +1
+  repeat until the march queue is full
+```
+
+- The step "tap Rally 25 in the popup" is not in the first note of the stakeholder; the image
+  `pbh-search-rally-dialog.png` shows it between "Search" and the rally time dialog. Approved by the
+  stakeholder.
+- The search level is always **8** (decision of the stakeholder). 8 is the highest level; the panel
+  opens with the level of the last search.
+- "Quick Select" fills the troops, "Withdraw All" empties them; the label shows what the next tap does.
+- The rally carries exactly one troop; the kind of troop does not matter (decision of the stakeholder).
+  If a row has no troops, its plus adds none; another row will do.
+- The outcome of a rally needs no reaction (decision of the stakeholder).
+- The march queue counts **only by the header "Marching n/6"** (decision of the stakeholder), whatever
+  the rows below show and whoever started them.
+
+### 9.3 Measured values
+
+Series on 2026-12-02 (UTC from the game header), 720×1280:
+
+| Time (UTC) | Image | Marching | Stamina | Remark |
+|---|---|---|---|---|
+| 22:48:59 | `pbh-search-icon` | 1/6 | 91 | |
+| 22:49:55 | `pbh-search-select-polarterror` | 1/6 | 92 | panel opens with Lv.6 |
+| 22:50:32 | `pbh-search-level-8` | 1/6 | 92 | |
+| 22:51:17 | `pbh-search-rally-dialog` | – | 92 | Lv. 8 Abyssal Shelldragon |
+| 22:54:11 | `pbh-hunting-rally-message` | 2/6 | 67 | first rally ≈ 22:54:04 |
+| 22:54:58 | `pbh-hunting-three-of-six` | 3/6 | 43 | |
+| 22:55:42 | `pbh-hunting-five-of-six` | 5/6 | 18 | third rally; two joined marches |
+| 22:57:55 | `pbh-stamina-red-rally` | – | 18 | "Rally 25" white |
+| – | `pbh-stamina-red-deploy` | – | 18 | "Deploy 25" red |
+| 23:00:01 | `pbh-stamina-red-back` | 1/6 | 19 | all rallies over |
+
+A first series (2026-12-02, 20:59–21:01, taken at 1080×1920, images replaced) showed the same:
+195 → 170 → 145 → 120 → 95 → 70 over five rallies up to "Marching 6/6", Lv. 4 Saber-tooth Tigers and
+Lv. 8 Abyssal Shelldragons.
+
+- One rally costs **25 stamina**; the cost is shown on "Rally" and "Deploy".
+- One rally takes about 15 to 45 s from the search button to the deploy (operated by hand).
+- A new rally counts down from 3 minutes. Three rallies started between 22:54:04 and about 22:55:30 were
+  all over at 23:00:01: a rally holds its queue for **at most about 5 minutes**.
+- The march queues are shared with marches that the mode did not start (gathering, joined rallies).
+- Stamina regenerates slowly (18 → 19 between 22:57:55 and 23:00:01).
+- Every search finds another beast (different coordinates).
+
+### 9.4 Problem: the march queue is full
+
+- Wait until one queue is free ("Marching 5/6" or lower): check the header **every 30 seconds**
+  (decision of the stakeholder).
+- Then carry on with the Polar Terror hunt (9.2).
+
+### 9.5 Problem: not enough stamina
+
+**Decision:** the mode **ends when the stamina is red**: the stamina cost on the deploy button of the
+rally squad is red. The mode then leaves the rally squad with the back arrow, without deploying. The
+target popup does not show it (its cost stays white).
+
+Refilling the stamina is **not part of this version**: the stakeholder first collects screenshots and
+the exact flow for it. The notes below are kept for that later version.
+
+- The deploy button shows a red number (first note: "−25"; measured: a red "25").
+- Tap the deploy button anyway.
+- A dialog appears with different stamina options.
+- Use a stamina delivery from the cook ("A Warm Welcome").
+- Buy stamina from the store ("use and 19").
+- When the stamina is restored, carry on with the Polar Terror hunt (9.2).
+
+There are no reference images for the refill yet (stamina dialog, cook delivery, store). Buying in the
+store contradicts §6 ("never confirm shop, purchase, offer or diamond dialogs"); the later version needs
+an explicit exception to it, with the meaning of "use and 19" and a limit.
+
+### 9.6 Still open
+
+1. **Reference image "Marching 6/6"** from a Polar Terror run: `ref/hunt-2-world-queues-busy.png`
+   stands in for it; take `pbh-hunting-six-of-six` when the stamina allows five rallies (≥ 125).
