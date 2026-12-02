@@ -80,6 +80,59 @@ After the boss was attacked, `state.json` stores until when it is locked, derive
 "Refreshes In" timer. Until then later runs leave the boss alone. Delete `state.json` to lift the
 lock by hand.
 
+## Polar Terror hunt
+
+```sh
+uv run python -m wos_intel run --mode polar-terror-hunt
+```
+
+A separate mode beside the Intel run. It holds rallies against level 8 Polar Terror beasts, each
+with **exactly one troop** of your own. The alliance members who join the rally kill the beast;
+your single troop dies, so there is no march back and your march queue is free again right after
+the attack. Without an alliance that joins rallies, the mode only spends stamina.
+
+`run` without `--mode`, or `run --mode intel`, is the Intel run described above.
+`--dry-run` and `--debug` work the same way in both modes.
+
+### Before a hunt
+
+- The game is in the foreground and shows the **world map**. From another screen the hunt goes
+  back with BACK; if the world map still does not show, it ends without tapping anything else.
+- The marching panel top left is expanded, so that "Marching N/6" is visible. With the panel
+  collapsed the counter cannot be read and the hunt waits as if all queues were busy.
+
+### One rally
+
+1. tap the magnifier on the left of the world map,
+2. select "Polar Terror" and raise the level with the plus button until it turns grey (level 8,
+   the highest; the game remembers the level of the last search),
+3. tap "Search", then "Rally" on the beast found,
+4. keep the rally time "3 min" (any other selection is changed to it) and tap "Hold a rally",
+5. empty the troops with the button at the bottom left: it reads "Quick Select" (a tap fills the
+   troops) or "Withdraw All" (a tap empties them), so the hunt taps it until no troop is set,
+6. add one troop with the plus of a troop row (a row without troops is left for the next one),
+7. tap "Deploy". The rally is counted once the world map shows again.
+
+Before every rally the hunt reads "Marching N/M" on the world map. Only this counter decides,
+whoever started the marches below it (gathering, rallies joined by auto-join). With a free queue
+the next rally starts; with all queues busy, or an unreadable counter, the hunt looks again every
+30 seconds.
+
+### How a hunt ends
+
+| Final message | Meaning | Exit code |
+|---|---|---|
+| `not enough stamina` | The stamina cost on "Deploy" was red; the hunt left the squad screen with its back arrow and did not deploy | 0 |
+| `all march queues busy` | No march queue got free within 15 minutes | 0 |
+| `mission limit reached` | `limits.max_missions` rallies were started (default 30) | 0 |
+| `dry run finished` | `--dry-run` was given | 0 |
+| `game is not on the world map` | The world map could not be reached at the start | 1 |
+| `too many consecutive failures` | Three rallies in a row did not reach the expected screens | 1 |
+
+The final line names the rallies started, for example
+`finished: not enough stamina (2 rally(s) started)`. The hunt never refills the stamina: it does
+not tap "Deploy" with a red cost, so the stamina dialog does not open.
+
 ## Debug images
 
 ```sh
@@ -137,6 +190,8 @@ tap_delay = 1.5
 | `costs` | stamina cost per mission type |
 | `symbols`, `buttons`, `ocr`, `regions` | colour ranges, thresholds and search regions of the detection |
 | `boss` | lock duration if the refresh timer cannot be read |
+| `event` | Flame and Fangs: tolerance of the mission expiry, when the expert is used before the event |
+| `polar` | Polar Terror hunt: how often a full march queue is looked at (`queue_poll`), how long the hunt waits for a free one (`queue_timeout`), and the detection of the rally squad |
 | `paths` | folders for templates, references and debug images, and the state file |
 
 The environment variable `ANDROID_SERIAL` overrides `device.serial`. Unknown sections or keys
@@ -152,3 +207,5 @@ are rejected with an error, so a typo does not go unnoticed.
 | A mission is skipped every time | Look at the `debug/failure-*.png` of that step; the log line before it names the failed check |
 | The boss is not attacked | It is locked for the current refresh cycle (`state.json`), or other missions are still available |
 | Taps arrive too early on a slow machine | Raise `timing.tap_delay` and `timing.expect_timeout` |
+| The hunt logs `march counter unreadable` and waits | Expand the marching panel top left; a floating distance bubble over the word "Marching" can also hide it for a moment, the hunt then looks again after 30 s |
+| The hunt ends with `not enough stamina` earlier than expected | Every rally costs 25 stamina; the stamina is shown top left on the world map |
