@@ -99,6 +99,8 @@ Lv. 8 Abyssal Shelldragons.
 - Wait until one queue is free ("Marching 5/6" or lower): check the header **every 30 seconds**
   (decision of the stakeholder).
 - Then carry on with the Polar Terror hunt (9.2).
+- If no queue gets free within 15 minutes (configurable), the hunt ends regularly (proposed by
+  Claude after the rule of the Intel run, §5; approved by the stakeholder).
 
 ### 9.5 Problem: not enough stamina
 
