@@ -13,7 +13,7 @@ Implements <<FR-1.3>>, <<FR-1.4>> and <<FR-6.1>>.
   `Outcome.ok`, else 1.
 * `detect` logs state, matches, stamina, refresh timer and symbols; on `WORLD`,
   `WORLD_TARGET`, `SEARCH` and `RALLY_TARGET` the march counter (`marching N/M` or `marching
-  unreadable`), on `SEARCH` `search level at its maximum` or `search level below its maximum`,
+  unreadable`), on `SEARCH` and `RALLY_TARGET` `search level at its maximum` or `search level below its maximum`,
   on `RALLY_SQUAD` `troop toggle <label>`, `troops N` and `deploy cost red|white` (<<TS-6.1>>);
   it writes
   `<image stem>.debug.png` using `Detector.annotate`. Unreadable or wrongly sized image: exit 2.

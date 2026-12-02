@@ -1,4 +1,4 @@
-"""Screen analysis: states, mission symbols, status, tier and digit OCR (TS-2.x).
+"""Screen analysis: states, symbols, status, tier, digit OCR (TS-2.x), Polar Terror (TS-6.1).
 
 Everything here is a pure function of a 720x1280 BGR screenshot plus the templates.
 """
@@ -41,6 +41,10 @@ class State(StrEnum):
     VICTORY = "VICTORY"
     DEFEAT = "DEFEAT"
     WORLD = "WORLD"
+    SEARCH = "SEARCH"
+    RALLY_TARGET = "RALLY_TARGET"
+    RALLY_TIME = "RALLY_TIME"
+    RALLY_SQUAD = "RALLY_SQUAD"
     NO_STAMINA = "NO_STAMINA"
     NO_TROOPS = "NO_TROOPS"
     HINT = "HINT"
@@ -72,6 +76,13 @@ class Action(StrEnum):
     EXPLORE = "EXPLORE"
     ATTACK = "ATTACK"
     RESCUE = "RESCUE"
+
+
+class Toggle(StrEnum):
+    """The troop toggle of a squad screen; its label says what the next tap does."""
+
+    WITHDRAW_ALL = "Withdraw All"
+    QUICK_SELECT = "Quick Select"
 
 
 # One type can have several symbols: the firebeast of Flame and Fangs is a hunt (SPEC 3.7).
@@ -110,7 +121,30 @@ REQUIRED_TEMPLATES: tuple[str, ...] = (
     "text_logged_in_elsewhere",
     "btn_reconnect",
     "event_icon",
+    # Polar Terror hunt (SPEC.md §9.1)
+    "text_marching",
+    "btn_world_search",
+    "text_polar_terror",
+    "btn_level_plus",
+    "btn_level_plus_max",
+    "btn_search",
+    "btn_rally",
+    "title_hold_rally",
+    "btn_hold_rally",
+    "check_rally_time",
+    "text_rally_3min",
+    "title_rally_target",
+    "btn_rally_back",
+    "text_withdraw_all",
+    "text_quick_select",
+    "btn_troop_plus",
+    "text_rally_deploy",
 )
+
+TOGGLE_TEMPLATES: dict[Toggle, str] = {
+    Toggle.WITHDRAW_ALL: "text_withdraw_all",
+    Toggle.QUICK_SELECT: "text_quick_select",
+}
 
 # Screens without a reference screenshot yet (SPEC §2 "Noch offen"). As soon as the file
 # exists in templates/ it takes part in the detection; until then it never matches.
@@ -368,14 +402,30 @@ class Detector:
             # "Victory!" title is treated as one.
             return Screen(State.DEFEAT, {"exit": exit_text})
 
+        deploy = self.find(image, "btn_deploy")
+        if deploy is not None:
+            return Screen(State.DEPLOY, {"btn_deploy": deploy})
+
+        # The rally squad has the title "Target:" of the Deploy screen, but not its cost 10.
+        rally_deploy = self.find(image, "text_rally_deploy")
+        if rally_deploy is not None and self.find(image, "title_rally_target") is not None:
+            matches = {"text_rally_deploy": rally_deploy}
+            back = self.find(image, "btn_rally_back")
+            if back is not None:
+                matches["btn_rally_back"] = back
+            return Screen(State.RALLY_SQUAD, matches)
+
         for name, state in (
-            ("btn_deploy", State.DEPLOY),
             ("btn_fight", State.SQUAD),
             ("btn_view", State.MISSION_DIALOG),
         ):
             button = self.find(image, name)
             if button is not None:
                 return Screen(state, {name: button})
+
+        polar = self._polar_screen(image)
+        if polar is not None:
+            return polar
 
         action = self.find_action_button(image)
         if action is not None:
@@ -392,9 +442,107 @@ class Detector:
         for name in ("intel_button", "intel_button_badge"):
             intel = self.find(image, name, threshold=threshold)
             if intel is not None:
-                return Screen(State.WORLD, {"intel_button": intel})
+                return Screen(
+                    State.WORLD, self._with(image, {"intel_button": intel}, "btn_world_search")
+                )
 
         return Screen(State.UNKNOWN)
+
+    def _with(self, image: Image, matches: dict[str, Match], *names: str) -> dict[str, Match]:
+        """``matches`` plus every template of ``names`` that is found."""
+        for name in names:
+            match = self.find(image, name)
+            if match is not None:
+                matches[name] = match
+        return matches
+
+    def _polar_screen(self, image: Image) -> Screen | None:
+        """The dialog, the target popup and the search panel of the Polar Terror hunt (TS-6.1).
+
+        The popup lies over the search panel, so it is checked first.
+        """
+        if self.find(image, "title_hold_rally") is not None:
+            hold = self.find(image, "btn_hold_rally")
+            if hold is not None:
+                matches = self._with(image, {"btn_hold_rally": hold}, "text_rally_3min")
+                return Screen(State.RALLY_TIME, matches)
+        rally = self.find(image, "btn_rally")
+        if rally is not None:
+            return Screen(State.RALLY_TARGET, {"btn_rally": rally})
+        search = self.find(image, "btn_search")
+        if search is not None:
+            matches = self._with(image, {"btn_search": search}, "text_polar_terror")
+            return Screen(State.SEARCH, matches)
+        return None
+
+    # ------------------------------------------------------------------ Polar Terror values
+
+    def search_level_at_max(self, image: Image) -> bool | None:
+        """Whether the level of the search panel is at its highest value (grey plus)."""
+        if self.find(image, "btn_level_plus_max") is not None:
+            return True
+        if self.find(image, "btn_level_plus") is not None:
+            return False
+        return None
+
+    def level_plus(self, image: Image) -> Match | None:
+        """The blue plus of the level slider; grey once the level is at its maximum."""
+        return self.find(image, "btn_level_plus")
+
+    def rally_time_checked(self, image: Image) -> bool:
+        """The check box of "3 min" in the rally time dialog shows the green check mark."""
+        return self.find(image, "check_rally_time") is not None
+
+    def troop_toggle(self, image: Image) -> tuple[Toggle, Match] | None:
+        """The label of the troop toggle of a squad screen, by the better of the two labels."""
+        found = [
+            (toggle, match)
+            for toggle, name in TOGGLE_TEMPLATES.items()
+            if (match := self.find(image, name)) is not None
+        ]
+        return max(found, key=lambda item: item[1].score, default=None)
+
+    def read_troops(self, image: Image) -> int | None:
+        """The troops set on a squad screen: N of its counter "N/M"."""
+        fraction = self._read_fraction(image, self._config.polar.troops_region)
+        return None if fraction is None else fraction[0]
+
+    def deploy_cost_red(self, image: Image) -> bool:
+        """The stamina cost on the deploy button is red: the stamina does not pay for it."""
+        polar = self._config.polar
+        hsv = _hsv(_crop(image, polar.cost_region)).reshape(-1, 3)
+        if hsv.size == 0:
+            return False
+        hue = hsv[:, 0].astype(int)
+        red = (
+            (np.minimum(hue, 180 - hue) <= polar.cost_red_hue)
+            & (hsv[:, 1] >= polar.cost_min_saturation)
+            & (hsv[:, 2] >= polar.cost_min_value)
+        )
+        return float(red.mean()) >= polar.cost_red_min_fraction
+
+    def troop_plus_buttons(self, image: Image) -> list[Match]:
+        """The plus buttons of the troop rows, top to bottom."""
+        template = self._templates["btn_troop_plus"]
+        area = self._config.regions["btn_troop_plus"]
+        result = cv2.matchTemplate(_crop(image, area), template, cv2.TM_CCOEFF_NORMED)
+        height, width = template.shape[:2]
+        found: list[Match] = []
+        while True:
+            _, score, _, location = cv2.minMaxLoc(result)
+            if score < self._config.buttons.threshold:
+                break
+            left, top = int(location[0]), int(location[1])
+            found.append(
+                Match(
+                    "btn_troop_plus",
+                    float(score),
+                    area[0] + left + width // 2,
+                    area[1] + top + height // 2,
+                )
+            )
+            result[max(0, top - height) : top + height, max(0, left - width) : left + width] = -1
+        return sorted(found, key=lambda match: match.y)
 
     def find_expert(self, image: Image) -> Match | None:
         """The expert sign top left on the Intel screen (once a day: more missions)."""
@@ -616,13 +764,21 @@ class Detector:
     def read_marches(self, image: Image) -> tuple[int, int] | None:
         """Busy and total march queues of "Marching N/M" on the world map (BUG-0014).
 
-        The "/" is the one glyph that matches no digit; ``None`` if the panel is collapsed or
-        anything else cannot be read.
+        The counter is read right of the word "Marching", wherever the panel stands (TS-2.3);
+        ``None`` if the panel is collapsed, covered or anything else cannot be read.
         """
+        ocr = self._config.ocr
+        label = self.find(image, "text_marching")
+        if label is None:
+            return None
+        shift = label.y - ocr.march_label_y
+        x0, y0, x1, y1 = ocr.march_region
+        return self._read_fraction(image, (x0, y0 + shift, x1, y1 + shift))
+
+    def _read_fraction(self, image: Image, region: Region) -> tuple[int, int] | None:
+        """ "N/M" of a region: the "/" is the one glyph that matches no digit."""
         threshold = self._config.ocr.glyph_threshold
-        read = [
-            self._classify(glyph) for glyph in self._glyphs_of(image, self._config.ocr.march_region)
-        ]
+        read = [self._classify(glyph) for glyph in self._glyphs_of(image, region)]
         separators = [index for index, (score, _) in enumerate(read) if score < threshold]
         if len(separators) != 1:
             return None

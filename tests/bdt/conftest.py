@@ -103,7 +103,8 @@ def run_on_screenshot(session: Session, command: str) -> None:
 @when(parsers.parse('the detection runs on the reference screenshot "{name}"'))
 def detect_reference(session: Session, detections: Detections, name: str) -> None:
     if name not in detections.results:
-        copy = detections.folder / name
+        copy = detections.folder / name  # a reference in a sub-folder keeps it
+        copy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REF_DIR / name, copy)
         session.run("detect", str(copy))
         detections.results[name] = session.done
@@ -188,3 +189,34 @@ def debug_image(session: Session, name: str) -> None:
 def usage(session: Session) -> None:
     assert session.done.stderr.startswith("usage: ")
     assert "{run,detect,snap}" in session.done.stderr
+
+
+@then(parsers.parse("the march counter reads {counter}"))
+def march_counter(session: Session, counter: str) -> None:
+    assert f" marching {counter}\n" in session.done.stdout, session.done.stdout
+
+
+@then(parsers.parse("the search level is {where}"))
+def search_level(session: Session, where: str) -> None:
+    assert f" search level {where}\n" in session.done.stdout, session.done.stdout
+
+
+@then(parsers.parse('the troop toggle reads "{label}"'))
+def troop_toggle(session: Session, label: str) -> None:
+    assert f" troop toggle {label}\n" in session.done.stdout, session.done.stdout
+
+
+@then(parsers.parse("the troops read {troops:d}"))
+def troops_read(session: Session, troops: int) -> None:
+    assert f" troops {troops}\n" in session.done.stdout, session.done.stdout
+
+
+@then(parsers.parse("the deploy cost is {colour}"))
+def deploy_cost(session: Session, colour: str) -> None:
+    assert f" deploy cost {colour}\n" in session.done.stdout, session.done.stdout
+
+
+@then("the usage names the modes intel and polar-terror-hunt")
+def usage_modes(session: Session) -> None:
+    assert session.done.stderr.startswith("usage: ")
+    assert "intel" in session.done.stderr and "polar-terror-hunt" in session.done.stderr

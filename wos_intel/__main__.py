@@ -13,7 +13,7 @@ import numpy as np
 
 from wos_intel.adb import Adb, AdbError
 from wos_intel.config import Config, ConfigError, load_config
-from wos_intel.detect import DetectError, Detector
+from wos_intel.detect import DetectError, Detector, Image, State
 from wos_intel.flow import INTEL_STATES, Runner
 from wos_intel.state import StateStore
 
@@ -83,11 +83,33 @@ def _detect(config: Config, path: Path) -> int:
         log.info("refresh in %s", "unreadable" if refresh is None else f"{refresh} s")
     for symbol in symbols:
         log.info("symbol %s", symbol.describe())
+    _log_values(detector, screen.state, image)
 
     target = path.with_suffix(".debug.png")
     cv2.imwrite(str(target), detector.annotate(image, screen, symbols))
     log.info("wrote %s", target)
     return EXIT_OK
+
+
+# Screens that show the march counter top left (FR-2.7)
+MARCH_STATES = frozenset({State.WORLD, State.WORLD_TARGET, State.SEARCH, State.RALLY_TARGET})
+
+
+def _log_values(detector: Detector, state: State, image: Image) -> None:
+    """The march counter and the values of the Polar Terror screens (FR-6.2)."""
+    if state in MARCH_STATES:
+        marches = detector.read_marches(image)
+        log.info("marching %s", "unreadable" if marches is None else f"{marches[0]}/{marches[1]}")
+    if state in (State.SEARCH, State.RALLY_TARGET):  # the panel shows below the popup
+        at_max = detector.search_level_at_max(image)
+        level = {True: "at its maximum", False: "below its maximum", None: "unreadable"}[at_max]
+        log.info("search level %s", level)
+    if state is State.RALLY_SQUAD:
+        toggle = detector.troop_toggle(image)
+        troops = detector.read_troops(image)
+        log.info("troop toggle %s", "unreadable" if toggle is None else toggle[0].value)
+        log.info("troops %s", "unreadable" if troops is None else troops)
+        log.info("deploy cost %s", "red" if detector.deploy_cost_red(image) else "white")
 
 
 def _snap(config: Config, name: str, force: bool) -> int:
