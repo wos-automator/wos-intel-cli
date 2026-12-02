@@ -1,7 +1,7 @@
 [[ADR-4]]
 === ADR-4 The Polar Terror hunt is its own runner on the primitives of the Intel run
 
-Status:: Proposed +
+Status:: Accepted (0.1.3) +
 Motivated by:: <<FR-6.1>>, <<FR-6.3>>, <<FR-6.4>>, <<FR-6.5>>
 
 .Context
