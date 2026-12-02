@@ -1,0 +1,412 @@
+"""The Polar Terror hunt against a scripted fake game built from ref/pb-hunt/ (US-7.2, US-7.3)."""
+
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.conftest import (
+    CachingDetector,
+    FakeClock,
+    FakeGame,
+    load_ref,
+    near,
+)
+from wos_intel.config import Config
+from wos_intel.detect import Detector, Image
+from wos_intel.flow import Outcome
+from wos_intel.hunt import PolarTerrorHunt
+from wos_intel.state import StateStore
+
+pytestmark = pytest.mark.component
+
+Point = tuple[int, int]
+
+SEARCH_BUTTON: Point = (45, 875)
+TILE: Point = (244, 946)
+LEVEL_PLUS: Point = (487, 1054)
+SEARCH: Point = (360, 1215)
+RALLY: Point = (361, 478)
+HOLD: Point = (360, 810)
+BOX_3MIN: Point = (130, 612)
+TOGGLE: Point = (68, 1180)  # the button above its label "Withdraw All" / "Quick Select"
+ROW_PLUS: tuple[Point, ...] = ((659, 718), (659, 857), (659, 997))
+DEPLOY: Point = (549, 1199)
+BACK_ARROW: Point = (43, 38)
+
+# screens of ref/pb-hunt/ by short name
+WORLD_1 = "pbh-search-icon"  # Marching 1/6
+WORLD_2 = "pbh-hunting-rally-message"  # 2/6
+WORLD_3 = "pbh-hunting-three-of-six"  # 3/6
+WORLD_5 = "pbh-hunting-five-of-six"  # 5/6
+WORLD_FULL = "hunt-2-world-queues-busy"  # 6/6, from the Intel run
+WORLD_NO_COUNTER = "boss-2-world-no-popup"  # panel collapsed: counter unreadable
+SELECT = "pbh-search-select-polarterror"  # Lv.6, plus blue
+LEVEL_8 = "pbh-search-level-8"  # plus grey
+TARGET = "pbh-search-rally-dialog"
+TIME = "pbh-search-rally-time"
+TIME_UNCHECKED = "rally-time-unchecked"
+SQUAD = "pbh-search-rally-squad"  # Withdraw All, 172,470 troops
+SQUAD_NONE = "pbh-search-rally-squad-none"  # Quick Select, 0 troops
+SQUAD_ONE = "pbh-search-rally-squad-one"  # Withdraw All, 1 troop
+SQUAD_RED = "pbh-stamina-red-deploy"  # red cost
+WORLD_AFTER_BACK = "pbh-stamina-red-back"  # 1/6
+
+PB_SCREENS = (
+    WORLD_1,
+    WORLD_2,
+    WORLD_3,
+    WORLD_5,
+    SELECT,
+    LEVEL_8,
+    TARGET,
+    TIME,
+    SQUAD,
+    SQUAD_NONE,
+    SQUAD_ONE,
+    SQUAD_RED,
+    WORLD_AFTER_BACK,
+)
+
+
+def make_time_unchecked() -> Image:
+    """The rally time dialog with the empty box of "5 min" pasted over the checked "3 min"."""
+    image = load_ref(f"pb-hunt/{TIME}")
+    image[592:632, 108:152] = image[592:632, 372:416]
+    return image
+
+
+@pytest.fixture(scope="module")
+def detector(config: Config) -> Detector:
+    """Cached detection: the hunt is under test here, the detection in test_detect.py."""
+    return CachingDetector(config)
+
+
+@pytest.fixture(scope="module")
+def hunt_images(images: dict[str, Image]) -> dict[str, Image]:
+    loaded = dict(images)
+    for name in PB_SCREENS:
+        loaded[name] = load_ref(f"pb-hunt/{name}")
+    loaded[TIME_UNCHECKED] = make_time_unchecked()
+    return loaded
+
+
+class HuntGame(FakeGame):
+    """The fake game of the hunt: every deploy leads to the next world map of ``worlds``."""
+
+    def __init__(self, images: dict[str, Image], worlds: list[str], **kwargs: object) -> None:
+        super().__init__(images, start=worlds[0], **kwargs)  # type: ignore[arg-type]
+        self.worlds = worlds[1:]
+        self.tap_times: list[tuple[str, float]] = []
+        for world in {*worlds, WORLD_FULL, WORLD_NO_COUNTER, WORLD_AFTER_BACK}:
+            self.transitions[world] = [(SEARCH_BUTTON, SELECT)]
+        self.transitions.update(
+            {
+                SELECT: [(TILE, SELECT), (LEVEL_PLUS, LEVEL_8)],
+                LEVEL_8: [(TILE, LEVEL_8), (SEARCH, TARGET)],
+                TARGET: [(RALLY, TIME)],
+                TIME: [(HOLD, SQUAD)],
+                TIME_UNCHECKED: [(BOX_3MIN, TIME)],
+                SQUAD: [(TOGGLE, SQUAD_NONE)],
+                SQUAD_NONE: [(ROW_PLUS[0], SQUAD_ONE), (TOGGLE, SQUAD)],
+                SQUAD_ONE: [(TOGGLE, SQUAD_NONE)],
+                SQUAD_RED: [(BACK_ARROW, WORLD_AFTER_BACK), (TOGGLE, SQUAD_NONE)],
+            }
+        )
+        # BACK leaves every screen of the hunt to the world map, as on the device
+        for screen in (SELECT, LEVEL_8, TARGET, TIME, TIME_UNCHECKED, SQUAD, SQUAD_NONE):
+            self.back_transitions[screen] = worlds[0]
+        self.back_transitions[SQUAD_ONE] = worlds[0]
+        self.back_transitions[SQUAD_RED] = WORLD_AFTER_BACK
+
+    def tap(self, x: int, y: int) -> None:
+        self.tap_times.append((self.screen, self.clock.now if self.clock else 0.0))
+        if self.screen == SQUAD_ONE and near((x, y), DEPLOY):
+            self.taps.append((self.screen, (x, y)))
+            self.screen = self.worlds.pop(0) if self.worlds else WORLD_AFTER_BACK
+            return
+        super().tap(x, y)
+
+    def rallies(self) -> int:
+        return sum(1 for screen, point in self.taps if screen == SQUAD_ONE and near(point, DEPLOY))
+
+
+GameFactory = Callable[..., HuntGame]
+
+
+@pytest.fixture
+def hunt_game(hunt_images: dict[str, Image]) -> GameFactory:
+    def factory(worlds: list[str], **kwargs: object) -> HuntGame:
+        return HuntGame(hunt_images, worlds, **kwargs)
+
+    return factory
+
+
+def hunt_config(**polar: Any) -> Config:
+    config = Config()
+    limits = dataclasses.replace(config.limits, max_missions=1)
+    return dataclasses.replace(
+        config, limits=limits, polar=dataclasses.replace(config.polar, **polar)
+    )
+
+
+def with_limit(config: Config, rallies: int) -> Config:
+    return dataclasses.replace(
+        config, limits=dataclasses.replace(config.limits, max_missions=rallies)
+    )
+
+
+def make_hunt(
+    game: HuntGame,
+    detector: Detector,
+    state_file: Path,
+    config: Config | None = None,
+    **kwargs: object,
+) -> PolarTerrorHunt:
+    clock = FakeClock()
+    game.clock = clock
+    return PolarTerrorHunt(
+        config or hunt_config(),
+        game,
+        detector,
+        StateStore(state_file),
+        sleep=clock.sleep,
+        clock=clock.clock,
+        **kwargs,  # type: ignore[arg-type]
+    )
+
+
+def tapped_points(game: HuntGame) -> list[tuple[str, Point]]:
+    return list(game.taps)
+
+
+# ---------------------------------------------------------------------- US-7.2
+
+
+def test_a_rally_follows_the_flow_of_the_stakeholder(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    hunt = make_hunt(game, detector, state_file)
+
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert hunt.missions_started == 1
+    assert game.checked == 1
+    assert game.stray_taps == []
+    expected = [
+        (WORLD_1, SEARCH_BUTTON),
+        (SELECT, TILE),
+        (SELECT, LEVEL_PLUS),
+        (LEVEL_8, SEARCH),
+        (TARGET, RALLY),
+        (TIME, HOLD),
+        (SQUAD, TOGGLE),
+        (SQUAD_NONE, ROW_PLUS[0]),
+        (SQUAD_ONE, DEPLOY),
+    ]
+    assert len(game.taps) == len(expected)
+    for (screen, point), (want_screen, want_point) in zip(game.taps, expected, strict=True):
+        assert screen == want_screen
+        assert near(point, want_point, 8), (screen, point, want_point)
+    assert game.backs == []
+
+
+def test_level_is_raised_until_the_plus_is_grey(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    # two taps on the plus are needed: the first one leaves the level below its maximum
+    game.transitions[SELECT] = [(TILE, SELECT), (LEVEL_PLUS, "lv7")]
+    game.transitions["lv7"] = [(LEVEL_PLUS, LEVEL_8)]
+    game._images = {**game._images, "lv7": game._images[SELECT]}
+
+    make_hunt(game, detector, state_file).run()
+
+    assert len(game.taps_on(SELECT)) == 2  # tile, plus
+    assert len(game.taps_on("lv7")) == 1
+    assert game.stray_taps == []
+
+
+def test_level_already_at_its_maximum_is_not_tapped(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[WORLD_1] = [(SEARCH_BUTTON, LEVEL_8)]
+
+    hunt = make_hunt(game, detector, state_file)
+    hunt.run()
+
+    assert hunt.missions_started == 1
+    assert [near(point, TILE, 8) for point in game.taps_on(LEVEL_8)] == [True, False]
+    assert game.stray_taps == []
+
+
+def test_rally_time_other_than_three_minutes_is_changed(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[TARGET] = [(RALLY, TIME_UNCHECKED)]
+
+    hunt = make_hunt(game, detector, state_file)
+    hunt.run()
+
+    assert hunt.missions_started == 1
+    assert [near(point, BOX_3MIN, 8) for point in game.taps_on(TIME_UNCHECKED)] == [True]
+    assert game.stray_taps == []
+
+
+def test_toggle_already_empty_is_not_tapped(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[TIME] = [(HOLD, SQUAD_NONE)]
+
+    hunt = make_hunt(game, detector, state_file)
+    hunt.run()
+
+    assert hunt.missions_started == 1
+    assert game.taps_on(SQUAD) == []
+    assert not any(near(point, TOGGLE, 8) for point in game.taps_on(SQUAD_NONE))
+    assert game.stray_taps == []
+
+
+def test_quick_select_is_tapped_until_withdraw_all_empties_the_squad(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    """A squad with troops behind "Quick Select" is filled first, then emptied."""
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[TIME] = [(HOLD, "qs-full")]
+    game.transitions["qs-full"] = [(TOGGLE, SQUAD)]
+    # troops set (from the full squad) under the label "Quick Select" (from the empty one)
+    image = game._images[SQUAD].copy()
+    image[1220:1280, 0:160] = game._images[SQUAD_NONE][1220:1280, 0:160]
+    game._images = {**game._images, "qs-full": image}
+
+    hunt = make_hunt(game, detector, state_file)
+    hunt.run()
+
+    assert hunt.missions_started == 1
+    assert [near(point, TOGGLE, 8) for point in game.taps_on("qs-full")] == [True]
+    assert [near(point, TOGGLE, 8) for point in game.taps_on(SQUAD)] == [True]
+    assert game.stray_taps == []
+
+
+def test_a_row_without_troops_is_left_for_the_next_one(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[SQUAD_NONE] = [(ROW_PLUS[0], SQUAD_NONE), (ROW_PLUS[1], SQUAD_ONE)]
+
+    hunt = make_hunt(game, detector, state_file)
+    hunt.run()
+
+    assert hunt.missions_started == 1
+    taps = game.taps_on(SQUAD_NONE)
+    assert near(taps[0], ROW_PLUS[0], 8)
+    assert near(taps[1], ROW_PLUS[1], 8)
+    assert game.stray_taps == []
+
+
+def test_no_troop_row_means_no_deploy(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[SQUAD_NONE] = [(point, SQUAD_NONE) for point in ROW_PLUS]
+
+    hunt = make_hunt(game, detector, state_file)
+    outcome = hunt.run()
+
+    assert outcome is Outcome.TOO_MANY_FAILURES
+    assert hunt.missions_started == 0
+    assert game.rallies() == 0
+    assert game.taps_on(SQUAD_ONE) == []
+    assert len(game.backs) == 2  # back to the world map after the first two failures
+    assert game.stray_taps == []
+
+
+def test_hunt_starts_from_another_screen_with_back(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.screen = "intel-x"
+    game.back_transitions["intel-x"] = WORLD_1
+
+    hunt = make_hunt(game, detector, state_file)
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert game.backs == ["intel-x"]
+    assert hunt.missions_started == 1
+
+
+def test_hunt_ends_when_the_world_map_does_not_show(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.screen = "intel-x"
+
+    outcome = make_hunt(game, detector, state_file).run()
+
+    assert outcome is Outcome.NOT_ON_WORLD_MAP
+    assert not outcome.ok
+    assert game.taps == []
+
+
+def test_quit_confirmation_is_only_cancelled(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.screen = "dialog-quit-game"
+    game.transitions["dialog-quit-game"] = [((210, 787), WORLD_1)]
+
+    hunt = make_hunt(game, detector, state_file)
+    hunt.run()
+
+    assert [near(point, (210, 787), 8) for point in game.taps_on("dialog-quit-game")] == [True]
+    assert game.backs == []
+    assert hunt.missions_started == 1
+
+
+def test_three_failed_rallies_end_the_hunt(
+    hunt_game: GameFactory, detector: Detector, state_file: Path, tmp_path: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[TARGET] = []  # "Rally" does nothing
+
+    hunt = make_hunt(game, detector, state_file, failure_dir=tmp_path / "debug")
+    outcome = hunt.run()
+
+    assert outcome is Outcome.TOO_MANY_FAILURES
+    assert hunt.missions_started == 0
+    assert len(list((tmp_path / "debug").glob("failure-*.png"))) == 3
+    assert game.backs == [TARGET, TARGET]  # the third failure ends the run where it is
+
+
+def test_dry_run_taps_nothing(hunt_game: GameFactory, detector: Detector, state_file: Path) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+
+    outcome = make_hunt(game, detector, state_file, dry_run=True).run()
+
+    assert outcome is Outcome.DRY_RUN
+    assert game.taps == []
+    assert game.backs == []
+
+
+def test_rally_limit_ends_the_hunt(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2, WORLD_3, WORLD_5])
+
+    hunt = make_hunt(game, detector, state_file, with_limit(hunt_config(), 3))
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert hunt.missions_started == 3
+    assert game.rallies() == 3
+    assert game.stray_taps == []

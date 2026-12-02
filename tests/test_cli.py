@@ -14,6 +14,7 @@ from tests.conftest import load_ref
 from wos_intel.__main__ import main
 from wos_intel.adb import Adb, AdbError
 from wos_intel.config import PROJECT_ROOT
+from wos_intel.flow import Outcome
 
 
 def project_config(tmp_path: Path) -> Path:
@@ -105,3 +106,51 @@ def test_device_and_config_errors_exit_with_one(
     empty.write_text("", encoding="utf-8")
     assert main(["--config", str(empty), "run"]) == 1
     assert "template missing" in capsys.readouterr().out
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("arguments", "runner"),
+    [
+        ([], "Runner"),
+        (["--mode", "intel"], "Runner"),
+        (["--mode", "polar-terror-hunt"], "PolarTerrorHunt"),
+    ],
+)
+def test_run_chooses_the_runner_by_mode(
+    tmp_path: Path, mocker: MockerFixture, arguments: list[str], runner: str
+) -> None:
+    mocker.patch.object(Adb, "check")
+    mocker.patch.object(Adb, "screenshot", return_value=load_ref("pb-hunt/pbh-search-icon"))
+    tap = mocker.patch.object(Adb, "tap")
+    run = mocker.patch(f"wos_intel.__main__.{runner}.run", autospec=True)
+    run.return_value = Outcome.DRY_RUN
+
+    code = main(["--config", str(project_config(tmp_path)), "run", "--dry-run", *arguments])
+
+    assert code == 0
+    run.assert_called_once()
+    assert type(run.call_args.args[0]).__name__ == runner
+    tap.assert_not_called()
+
+
+@pytest.mark.integration
+def test_polar_terror_hunt_dry_run_on_the_world_map(tmp_path: Path, mocker: MockerFixture) -> None:
+    mocker.patch.object(Adb, "check")
+    mocker.patch.object(Adb, "screenshot", return_value=load_ref("pb-hunt/pbh-search-icon"))
+    tap = mocker.patch.object(Adb, "tap")
+
+    config = str(project_config(tmp_path))
+    code = main(["--config", config, "run", "--mode", "polar-terror-hunt", "--dry-run"])
+
+    assert code == 0
+    tap.assert_not_called()
+
+
+@pytest.mark.integration
+def test_unknown_mode_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["run", "--mode", "fishing"])
+
+    assert raised.value.code == 2
+    assert "polar-terror-hunt" in capsys.readouterr().err

@@ -58,11 +58,16 @@ class Outcome(StrEnum):
     MISSION_LIMIT = "mission limit reached"
     DRY_RUN = "dry run finished"
     WRONG_SCREEN = "game is neither on the Intel screen nor on the world map"
+    NOT_ON_WORLD_MAP = "game is not on the world map"
     TOO_MANY_FAILURES = "too many consecutive failures"
 
     @property
     def ok(self) -> bool:
-        return self not in (Outcome.WRONG_SCREEN, Outcome.TOO_MANY_FAILURES)
+        return self not in (
+            Outcome.WRONG_SCREEN,
+            Outcome.NOT_ON_WORLD_MAP,
+            Outcome.TOO_MANY_FAILURES,
+        )
 
 
 class Device(Protocol):
