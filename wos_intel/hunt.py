@@ -122,24 +122,47 @@ class PolarTerrorHunt(Runner):
         log.info("rally %d started", self.missions_started)
 
     def _await_free_queue(self) -> Screen:
-        """The world map with a free march queue (FR-6.4)."""
+        """The world map with a free march queue; only "Marching N/M" decides (FR-6.4).
+
+        A full or unreadable counter is looked at again every ``polar.queue_poll`` seconds;
+        after ``polar.queue_timeout`` seconds without a free queue the hunt ends regularly.
+        """
+        polar = self._config.polar
+        since: float | None = None
+        while True:
+            screen, image = self._world_look()
+            marches = self._detector.read_marches(image)
+            if marches is not None and marches[0] < marches[1]:
+                if since is not None:
+                    log.info("march queue free (%d/%d)", marches[0], marches[1])
+                return screen
+            if since is None:
+                since = self._clock()
+                shown = "unreadable" if marches is None else f"busy ({marches[0]}/{marches[1]})"
+                log.info("march counter %s, looking again every %.0f s", shown, polar.queue_poll)
+            if self._clock() - since >= polar.queue_timeout:
+                log.warning("no march queue free after %.0f s", polar.queue_timeout)
+                raise RunEnded(Outcome.QUEUES_BUSY)
+            self._sleep(polar.queue_poll)
+
+    def _world_look(self) -> tuple[Screen, Image]:
+        """A fresh look at the world map, going back to it from any other screen first."""
         screen, image = self._observe()
-        if screen.state is not State.WORLD:
-            world = self._to_world()
-            if world is None:
-                raise StepFailed(f"expected the world map, screen is {screen.state}")
-            screen, image = self._last_look()
-        marches = self._detector.read_marches(image)
-        if marches is not None and marches[0] < marches[1]:
-            return screen
-        raise RunEnded(Outcome.QUEUES_BUSY)
-
-    def _end_if_stamina_red(self, squad: Screen, image: Image) -> None:
-        """Placeholder until the end on red stamina (US-7.3)."""
-
-    def _last_look(self) -> tuple[Screen, Image]:
+        if screen.state is State.WORLD:
+            return screen, image
+        if self._to_world() is None:
+            raise StepFailed(f"expected the world map, screen is {screen.state}")
         assert self._last is not None
         return self._last
+
+    def _end_if_stamina_red(self, squad: Screen, image: Image) -> None:
+        """A red stamina cost ends the hunt: back to the world map, never "Deploy" (FR-6.5)."""
+        if not self._detector.deploy_cost_red(image):
+            return
+        log.info("the stamina cost is red: not enough stamina for another rally")
+        self._tap_match(self._match(squad, "btn_rally_back"))
+        self._expect({State.WORLD})
+        raise RunEnded(Outcome.OUT_OF_STAMINA)
 
     def _raise_level(self) -> Screen:
         """Tap the plus of the level slider until it is grey: the highest level, 8 (FR-6.3)."""

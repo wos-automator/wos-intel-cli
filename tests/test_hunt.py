@@ -102,7 +102,15 @@ class HuntGame(FakeGame):
         super().__init__(images, start=worlds[0], **kwargs)  # type: ignore[arg-type]
         self.worlds = worlds[1:]
         self.tap_times: list[tuple[str, float]] = []
-        for world in {*worlds, WORLD_FULL, WORLD_NO_COUNTER, WORLD_AFTER_BACK}:
+        for world in (
+            WORLD_1,
+            WORLD_2,
+            WORLD_3,
+            WORLD_5,
+            WORLD_FULL,
+            WORLD_NO_COUNTER,
+            WORLD_AFTER_BACK,
+        ):
             self.transitions[world] = [(SEARCH_BUTTON, SELECT)]
         self.transitions.update(
             {
@@ -409,4 +417,101 @@ def test_rally_limit_ends_the_hunt(
     assert outcome is Outcome.MISSION_LIMIT
     assert hunt.missions_started == 3
     assert game.rallies() == 3
+    assert game.stray_taps == []
+
+
+# ---------------------------------------------------------------------- US-7.3
+
+
+def first_tap_time(game: HuntGame, screen: str) -> float:
+    return next(time for name, time in game.tap_times if name == screen)
+
+
+def test_queues_are_filled_until_the_counter_is_full(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2, WORLD_3, WORLD_5, WORLD_FULL])
+    hunt = make_hunt(game, detector, state_file, with_limit(hunt_config(), 5))
+    game.timed[WORLD_FULL] = (10_000.0, WORLD_AFTER_BACK)  # set once the clock runs
+
+    def free_later() -> None:
+        assert game.clock is not None
+        game.timed[WORLD_FULL] = (game.clock.now + 45.0, WORLD_AFTER_BACK)
+
+    original = game.tap
+
+    def tap(x: int, y: int) -> None:
+        original(x, y)
+        if game.screen == WORLD_FULL:
+            free_later()
+
+    game.tap = tap  # type: ignore[method-assign]
+
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert hunt.missions_started == 5
+    assert game.taps_on(WORLD_FULL) == []  # no rally while all queues are busy
+    assert len(game.taps_on(WORLD_AFTER_BACK)) == 1  # the fifth one, once a queue was free
+    assert game.stray_taps == []
+
+
+def test_full_queues_are_looked_at_every_30_s_until_one_is_free(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_FULL, WORLD_2])
+    hunt = make_hunt(game, detector, state_file)
+    game.timed[WORLD_FULL] = (70.0, WORLD_1)
+
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert hunt.missions_started == 1
+    assert first_tap_time(game, WORLD_1) == 90.0  # looks at 0, 30, 60 and 90 s
+    assert game.taps_on(WORLD_FULL) == []
+
+
+def test_unreadable_counter_is_waited_for_like_a_full_one(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_NO_COUNTER, WORLD_2])
+    hunt = make_hunt(game, detector, state_file)
+    game.timed[WORLD_NO_COUNTER] = (45.0, WORLD_1)
+
+    hunt.run()
+
+    assert hunt.missions_started == 1
+    assert first_tap_time(game, WORLD_1) == 60.0
+    assert game.taps_on(WORLD_NO_COUNTER) == []
+
+
+def test_queues_busy_too_long_end_the_hunt(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_FULL])
+    hunt = make_hunt(game, detector, state_file)
+
+    outcome = hunt.run()
+
+    assert outcome is Outcome.QUEUES_BUSY
+    assert outcome.ok
+    assert game.taps == []
+    assert game.clock is not None and game.clock.now >= Config().polar.queue_timeout
+
+
+def test_red_stamina_ends_the_hunt_without_deploying(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    game.transitions[TIME] = [(HOLD, SQUAD_RED)]
+
+    hunt = make_hunt(game, detector, state_file, with_limit(hunt_config(), 5))
+    outcome = hunt.run()
+
+    assert outcome is Outcome.OUT_OF_STAMINA
+    assert outcome.ok
+    assert hunt.missions_started == 0
+    taps = game.taps_on(SQUAD_RED)
+    assert len(taps) == 1 and near(taps[0], BACK_ARROW, 8)
+    assert game.screen == WORLD_AFTER_BACK
     assert game.stray_taps == []

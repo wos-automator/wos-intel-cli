@@ -1,7 +1,7 @@
 [[US-7.3]]
 === US-7.3 Fill the march queues and end on red stamina
 
-Status:: Open +
+Status:: Done (0.1.3) – verified on the fake game; see the device run +
 Effort:: 3 h +
 Traces to:: <<TS-6.3>>, <<FR-6.4>>, <<FR-6.5>>
 

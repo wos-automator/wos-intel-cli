@@ -11,6 +11,10 @@ Built with agent-skills v0.8.0.
 * Polar Terror hunt: `run --mode polar-terror-hunt` searches a level 8 Polar Terror beast and
   holds a 3 minute rally against it with exactly one troop, from the world map; `run` and
   `run --mode intel` stay the Intel run (<<US-7.2>>, <<FR-6.1>>, <<FR-6.3>>, <<FR-1.3>>).
+* The Polar Terror hunt fills the march queues: while "Marching N/M" shows a free queue the
+  next rally starts, a full or unreadable counter is looked at again every 30 s, and 15 min
+  without a free queue end the run; a red stamina cost on the rally squad ends it with "not
+  enough stamina" without deploying (<<US-7.3>>, <<FR-6.4>>, <<FR-6.5>>).
 * The march counter is found by the word "Marching" wherever its panel stands, and a popup that
   covers it makes it unreadable instead of a number of the popup; `detect` reports it
   (<<US-7.1>>, <<FR-2.7>>).
