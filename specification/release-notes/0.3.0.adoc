@@ -8,3 +8,7 @@ Built with agent-skills v0.8.0.
   the world map and in the city, and the minutes left of the event below it are read; `detect`
   reports `bear trap N min left`, `bear trap unreadable` or `bear trap none` on every screenshot
   (<<US-7.4>>, <<FR-6.6>>).
+* The Polar Terror hunt pauses during the Bear Trap: while the icon is shown it starts no rally,
+  sleeps for the minutes shown plus one and continues when the icon is gone; unreadable minutes
+  are looked at again every 30 s instead of ending the run, and a pause does not count towards
+  the wait for a free march queue (<<US-7.5>>, <<FR-6.7>>).

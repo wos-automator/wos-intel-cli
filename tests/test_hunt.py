@@ -73,6 +73,21 @@ PB_SCREENS = (
 )
 
 
+# Bear Trap (SPEC.md §9.7), world maps of ref/pb-hunt/beartrap/
+BEAR_21 = "ref-btrap-world-21min"  # Marching 5/6, icon "21min"
+BEAR_20 = "ref-btrap-world-20min"  # Marching 6/6, icon "20min"
+BEAR_UNREADABLE = "bear-trap-unreadable"  # Marching 1/6, icon without its label
+BEAR_SCREENS = (BEAR_21, BEAR_20)
+
+
+def make_bear_trap_unreadable() -> Image:
+    """The world map of WORLD_1 with the Bear Trap icon pasted in, its label left out."""
+    image = load_ref(f"pb-hunt/{WORLD_1}")
+    bear = load_ref(f"pb-hunt/beartrap/{BEAR_21}")
+    image[1008:1074, 520:598] = bear[1008:1074, 520:598]
+    return image
+
+
 def make_time_unchecked() -> Image:
     """The rally time dialog with the empty box of "5 min" pasted over the checked "3 min"."""
     image = load_ref(f"pb-hunt/{TIME}")
@@ -92,6 +107,10 @@ def hunt_images(images: dict[str, Image]) -> dict[str, Image]:
     for name in PB_SCREENS:
         loaded[name] = load_ref(f"pb-hunt/{name}")
     loaded[TIME_UNCHECKED] = make_time_unchecked()
+    for name in BEAR_SCREENS:
+        loaded[name] = load_ref(f"pb-hunt/beartrap/{name}")
+    loaded[BEAR_UNREADABLE] = make_bear_trap_unreadable()
+    loaded[WORLD_FULL + "-again"] = loaded[WORLD_FULL]
     return loaded
 
 
@@ -515,3 +534,114 @@ def test_red_stamina_ends_the_hunt_without_deploying(
     assert len(taps) == 1 and near(taps[0], BACK_ARROW, 8)
     assert game.screen == WORLD_AFTER_BACK
     assert game.stray_taps == []
+
+
+# ---------------------------------------------------------------------- US-7.5
+
+
+def test_bear_trap_pauses_the_hunt_for_the_minutes_shown_plus_one(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([BEAR_21, WORLD_2])
+    game.timed[BEAR_21] = (60.0, WORLD_1)  # the trap is over long before the pause ends
+
+    hunt = make_hunt(game, detector, state_file)
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert game.taps_on(BEAR_21) == []
+    assert first_tap_time(game, WORLD_1) == (21 + 1) * 60.0
+    assert hunt.missions_started == 1
+    assert game.stray_taps == []
+
+
+def test_hunt_continues_when_the_bear_trap_is_over(
+    hunt_game: GameFactory,
+    detector: Detector,
+    state_file: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    game = hunt_game([BEAR_21, WORLD_2])
+    game.timed[BEAR_21] = (60.0, WORLD_1)
+    caplog.set_level("INFO")
+
+    hunt = make_hunt(game, detector, state_file)
+    hunt.run()
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert "Bear Trap running, 21 min left: pausing for 22 min" in messages
+    assert "Bear Trap over" in messages
+    assert messages.index("Bear Trap over") < messages.index("rally 1 started")
+    assert game.rallies() == 1
+
+
+def test_unreadable_bear_trap_minutes_are_looked_at_again_every_30_s(
+    hunt_game: GameFactory,
+    detector: Detector,
+    state_file: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    game = hunt_game([BEAR_UNREADABLE, WORLD_2])
+    game.timed[BEAR_UNREADABLE] = (75.0, WORLD_1)
+    caplog.set_level("INFO")
+
+    hunt = make_hunt(game, detector, state_file)
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT  # the run does not end on unreadable minutes
+    assert game.taps_on(BEAR_UNREADABLE) == []
+    assert first_tap_time(game, WORLD_1) == 90.0  # looks at 0, 30, 60 and 90 s
+    messages = [record.getMessage() for record in caplog.records]
+    assert "Bear Trap running, minutes unreadable: looking again in 30 s" in messages
+
+
+def test_full_queues_during_the_bear_trap_do_not_end_the_hunt(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([BEAR_20, WORLD_2])
+    game.timed[BEAR_20] = (60.0, WORLD_1)  # 6/6 during the trap, free afterwards
+
+    hunt = make_hunt(game, detector, state_file)
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert first_tap_time(game, WORLD_1) == (20 + 1) * 60.0
+    assert game.taps_on(BEAR_20) == []
+
+
+def test_bear_trap_pause_does_not_count_towards_the_queue_wait(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    again = WORLD_FULL + "-again"
+    game = hunt_game([WORLD_FULL, WORLD_2])
+    game.timed[WORLD_FULL] = (300.0, BEAR_20)  # the trap starts during the queue wait
+    game.timed[BEAR_20] = (600.0, again)  # over at the end of the pause, queues still full
+    game.timed[again] = (300.0 + 21 * 60.0 + 600.0, WORLD_1)  # free 10 min after the pause
+    game.transitions[again] = [(SEARCH_BUTTON, SELECT)]
+
+    hunt = make_hunt(game, detector, state_file)
+    outcome = hunt.run()
+
+    # counted from the first look, the wait would pass polar.queue_timeout (900 s) during the
+    # pause; it starts anew after it, and 600 s of full queues stay below the limit
+    assert outcome is Outcome.MISSION_LIMIT
+    assert first_tap_time(game, WORLD_1) == 300.0 + 21 * 60.0 + 600.0
+    assert game.taps_on(WORLD_FULL) == [] and game.taps_on(again) == []
+
+
+def test_dry_run_reports_the_bear_trap(
+    hunt_game: GameFactory,
+    detector: Detector,
+    state_file: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    game = hunt_game([BEAR_21, WORLD_2])
+    caplog.set_level("INFO")
+
+    outcome = make_hunt(game, detector, state_file, dry_run=True).run()
+
+    assert outcome is Outcome.DRY_RUN
+    assert game.taps == []
+    assert game.clock is not None and game.clock.now == 0.0
+    messages = [record.getMessage() for record in caplog.records]
+    assert "dry run: Bear Trap running, 21 min left, the hunt would pause" in messages

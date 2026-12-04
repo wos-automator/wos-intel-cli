@@ -162,6 +162,8 @@ class PolarConfig:
     cost_red_min_fraction: float = 0.2
     rally_time_box_offset: Point = (-67, -2)
     toggle_tap_offset: Point = (0, -70)
+    bear_trap_extra_minutes: float = 1.0
+    bear_trap_poll: float = 30.0
 
 
 @dataclass(frozen=True)

@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 class PolarTerrorHunt(Runner):
     """Fills the march queues with rallies until the stamina is red (SPEC.md §9)."""
 
+    _bear_trap_paused: bool = False  # the last look found the Bear Trap icon (FR-6.7)
+
     def run(self) -> Outcome:
         self._device.check()
         while True:
@@ -37,6 +39,7 @@ class PolarTerrorHunt(Runner):
             log.error("%s", Outcome.NOT_ON_WORLD_MAP.value)
             return Outcome.NOT_ON_WORLD_MAP
         if self._dry_run:
+            self._report_bear_trap()
             search = world.matches.get("btn_world_search")
             if search is None:
                 log.info("dry run: the search button is not shown")
@@ -64,6 +67,17 @@ class PolarTerrorHunt(Runner):
                 self._recover_to_world()
                 continue
             failures = 0
+
+    def _report_bear_trap(self) -> None:
+        """Dry run: name a running Bear Trap on the world map of the start, never pause."""
+        assert self._last is not None
+        _, image = self._last
+        icon = self._detector.find_bear_trap(image)
+        if icon is None:
+            return
+        minutes = self._detector.read_bear_trap_minutes(image, icon)
+        left = "minutes unreadable" if minutes is None else f"{minutes} min left"
+        log.info("dry run: Bear Trap running, %s, the hunt would pause", left)
 
     # ------------------------------------------------------------------ navigation
 
@@ -131,6 +145,9 @@ class PolarTerrorHunt(Runner):
         since: float | None = None
         while True:
             screen, image = self._world_look()
+            if self._pause_for_bear_trap(image):
+                since = None  # the pause does not count towards the queue wait (FR-6.7)
+                continue
             marches = self._detector.read_marches(image)
             if marches is not None and marches[0] < marches[1]:
                 if since is not None:
@@ -144,6 +161,31 @@ class PolarTerrorHunt(Runner):
                 log.warning("no march queue free after %.0f s", polar.queue_timeout)
                 raise RunEnded(Outcome.QUEUES_BUSY)
             self._sleep(polar.queue_poll)
+
+    def _pause_for_bear_trap(self, image: Image) -> bool:
+        """While the Bear Trap icon is shown, sleep instead of starting a rally (FR-6.7).
+
+        Readable minutes sleep the minutes shown plus ``polar.bear_trap_extra_minutes``;
+        unreadable ones look again after ``polar.bear_trap_poll`` seconds. ``True`` after a pause.
+        """
+        polar = self._config.polar
+        icon = self._detector.find_bear_trap(image)
+        if icon is None:
+            if self._bear_trap_paused:
+                log.info("Bear Trap over")
+                self._bear_trap_paused = False
+            return False
+        minutes = self._detector.read_bear_trap_minutes(image, icon)
+        if minutes is None:
+            poll = polar.bear_trap_poll
+            log.info("Bear Trap running, minutes unreadable: looking again in %.0f s", poll)
+            self._sleep(poll)
+        else:
+            pause = minutes + polar.bear_trap_extra_minutes
+            log.info("Bear Trap running, %d min left: pausing for %g min", minutes, pause)
+            self._sleep(pause * 60)
+        self._bear_trap_paused = True
+        return True
 
     def _world_look(self) -> tuple[Screen, Image]:
         """A fresh look at the world map, going back to it from any other screen first."""

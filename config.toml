@@ -121,6 +121,8 @@ cost_min_value = 120        # ... and value ...
 cost_red_min_fraction = 0.2 # ... on at least this fraction of the cost region
 rally_time_box_offset = [-67, -2]  # check box of "3 min", relative to its label
 toggle_tap_offset = [0, -70]       # troop toggle button, relative to its label
+bear_trap_extra_minutes = 1.0  # Bear Trap: pause for the minutes shown plus this many (§9.7)
+bear_trap_poll = 30.0          # Bear Trap minutes unreadable: look at the icon again after this long
 
 [paths]
 templates = "templates"

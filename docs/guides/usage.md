@@ -118,6 +118,15 @@ whoever started the marches below it (gathering, rallies joined by auto-join). W
 the next rally starts; with all queues busy, or an unreadable counter, the hunt looks again every
 30 seconds.
 
+### Bear Trap
+
+While the Bear Trap runs, the hunt starts no rally. The event shows an icon with a white bear face
+left of the mail envelope, with the minutes left below it ("25min"). The hunt then pauses for those
+minutes plus one (`polar.bear_trap_extra_minutes`) and looks again; once the icon is gone it
+continues with the next rally. If the minutes cannot be read, it looks at the icon again every 30
+seconds (`polar.bear_trap_poll`) instead of ending. A pause does not count towards the 15 minutes
+of waiting for a free march queue. Rallies started before the icon appeared keep running.
+
 ### How a hunt ends
 
 | Final message | Meaning | Exit code |
@@ -192,7 +201,7 @@ tap_delay = 1.5
 | `symbols`, `buttons`, `ocr`, `regions` | colour ranges, thresholds and search regions of the detection |
 | `boss` | lock duration if the refresh timer cannot be read |
 | `event` | Flame and Fangs: tolerance of the mission expiry, when the expert is used before the event |
-| `polar` | Polar Terror hunt: how often a full march queue is looked at (`queue_poll`), how long the hunt waits for a free one (`queue_timeout`), and the detection of the rally squad |
+| `polar` | Polar Terror hunt: how often a full march queue is looked at (`queue_poll`), how long the hunt waits for a free one (`queue_timeout`), the pause during the Bear Trap (`bear_trap_extra_minutes`, `bear_trap_poll`), and the detection of the rally squad |
 | `paths` | folders for templates, references and debug images, and the state file |
 
 The environment variable `ANDROID_SERIAL` overrides `device.serial`. Unknown sections or keys
