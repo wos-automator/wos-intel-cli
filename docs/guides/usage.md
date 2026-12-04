@@ -127,6 +127,22 @@ continues with the next rally. If the minutes cannot be read, it looks at the ic
 seconds (`polar.bear_trap_poll`) instead of ending. A pause does not count towards the 15 minutes
 of waiting for a free march queue. Rallies started before the icon appeared keep running.
 
+The hunt also knows up to two Bear Trap times a day, so that its rallies do not run into a trap:
+from 5 minutes before such a start it starts no rally and waits for the icon; if none shows by 10
+minutes after the start, it continues. Set the times in UTC, as the game header shows them:
+
+```toml
+[polar]
+bear_trap_1 = "20:00"
+bear_trap_2 = "08:00"
+```
+
+Whenever the hunt meets a running trap with readable minutes, it works out the start (now − 30
+minutes + the minutes left) and remembers it in `state.json`, replacing the time of the same trap
+or the nearer of the two. From then on the learned times take precedence over `config.toml`; the
+hunt never writes `config.toml`. To go back to the configured times, delete the `bear_trap` entry
+from `state.json`.
+
 ### How a hunt ends
 
 | Final message | Meaning | Exit code |

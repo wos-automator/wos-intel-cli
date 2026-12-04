@@ -1,7 +1,7 @@
 [[US-7.6]]
 === US-7.6 Stop the hunt before a remembered Bear Trap
 
-Status:: Open +
+Status:: Done (0.3.0) – verified on the fake game; device run open +
 Effort:: 4 h +
 Traces to:: <<TS-6.6>>, <<FR-6.8>>
 

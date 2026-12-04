@@ -164,6 +164,12 @@ class PolarConfig:
     toggle_tap_offset: Point = (0, -70)
     bear_trap_extra_minutes: float = 1.0
     bear_trap_poll: float = 30.0
+    bear_trap_1: str = ""
+    bear_trap_2: str = ""
+    bear_trap_lead_minutes: float = 5.0
+    bear_trap_grace_minutes: float = 10.0
+    bear_trap_duration_minutes: float = 30.0
+    bear_trap_same_minutes: float = 30.0
 
 
 @dataclass(frozen=True)

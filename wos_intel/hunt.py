@@ -8,6 +8,7 @@ only screen the hunt returns to.
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime, time, timedelta
 
 from wos_intel.detect import Image, Match, Screen, State
 from wos_intel.flow import (
@@ -18,14 +19,55 @@ from wos_intel.flow import (
     Runner,
     StepFailed,
 )
+from wos_intel.state import parse_hhmm
 
 log = logging.getLogger(__name__)
+
+MINUTES_PER_DAY = 24 * 60
+
+
+def _hhmm(moment: datetime) -> str:
+    return moment.strftime("%H:%M")
+
+
+def _hhmm_of(daily: time) -> str:
+    return daily.strftime("%H:%M")
+
+
+def _minute_of_day(text: str) -> int:
+    parsed = parse_hhmm(text)
+    assert parsed is not None, text
+    return parsed.hour * 60 + parsed.minute
+
+
+def _day_distance(a: str, b: str) -> int:
+    """Minutes between two daily times, measured around midnight."""
+    delta = abs(_minute_of_day(a) - _minute_of_day(b)) % MINUTES_PER_DAY
+    return min(delta, MINUTES_PER_DAY - delta)
+
+
+def merge_bear_trap_time(times: list[str], start: str, same_minutes: float) -> list[str]:
+    """Fit a learned trap start into at most two remembered daily times (TS-6.6).
+
+    The nearest time within ``same_minutes`` is the same trap and is replaced; otherwise the
+    start takes a free place, and with two times known it replaces the nearer one.
+    """
+    merged = list(times)
+    if not merged:
+        return [start]
+    nearest = min(range(len(merged)), key=lambda index: _day_distance(merged[index], start))
+    if _day_distance(merged[nearest], start) <= same_minutes or len(merged) >= 2:
+        merged[nearest] = start
+    else:
+        merged.append(start)
+    return merged
 
 
 class PolarTerrorHunt(Runner):
     """Fills the march queues with rallies until the stamina is red (SPEC.md §9)."""
 
     _bear_trap_paused: bool = False  # the last look found the Bear Trap icon (FR-6.7)
+    _bear_trap_expected: datetime | None = None  # the remembered start being waited for (FR-6.8)
 
     def run(self) -> Outcome:
         self._device.check()
@@ -74,6 +116,10 @@ class PolarTerrorHunt(Runner):
         _, image = self._last
         icon = self._detector.find_bear_trap(image)
         if icon is None:
+            expected = self._expected_bear_trap(self._utc_now())
+            if expected is not None:
+                at = _hhmm(expected)
+                log.info("dry run: Bear Trap expected at %s UTC, the hunt would wait", at)
             return
         minutes = self._detector.read_bear_trap_minutes(image, icon)
         left = "minutes unreadable" if minutes is None else f"{minutes} min left"
@@ -174,18 +220,85 @@ class PolarTerrorHunt(Runner):
             if self._bear_trap_paused:
                 log.info("Bear Trap over")
                 self._bear_trap_paused = False
-            return False
+            return self._wait_for_expected_bear_trap()
         minutes = self._detector.read_bear_trap_minutes(image, icon)
         if minutes is None:
             poll = polar.bear_trap_poll
             log.info("Bear Trap running, minutes unreadable: looking again in %.0f s", poll)
             self._sleep(poll)
         else:
+            self._learn_bear_trap(minutes)
             pause = minutes + polar.bear_trap_extra_minutes
             log.info("Bear Trap running, %d min left: pausing for %g min", minutes, pause)
             self._sleep(pause * 60)
         self._bear_trap_paused = True
         return True
+
+    def _wait_for_expected_bear_trap(self) -> bool:
+        """No rally from shortly before a remembered trap start until it shows (FR-6.8)."""
+        expected = self._expected_bear_trap(self._utc_now())
+        if expected is None:
+            if self._bear_trap_expected is not None:
+                log.info("Bear Trap did not start by %s UTC, continuing", _hhmm(self._grace_end()))
+                self._bear_trap_expected = None
+            return False
+        if expected != self._bear_trap_expected:
+            self._bear_trap_expected = expected
+            log.info(
+                "Bear Trap expected at %s UTC: no rally until it starts, at the latest until %s",
+                _hhmm(expected),
+                _hhmm(self._grace_end()),
+            )
+        self._sleep(self._config.polar.bear_trap_poll)
+        return True
+
+    def _grace_end(self) -> datetime:
+        assert self._bear_trap_expected is not None
+        return self._bear_trap_expected + timedelta(
+            minutes=self._config.polar.bear_trap_grace_minutes
+        )
+
+    def _utc_now(self) -> datetime:
+        return self._now().astimezone(UTC)
+
+    def _bear_trap_times(self) -> list[time]:
+        """Learned times if any were learned, else the configured ones (TS-6.6)."""
+        polar = self._config.polar
+        learned = self._store.bear_trap_times()
+        texts = learned if learned is not None else [polar.bear_trap_1, polar.bear_trap_2]
+        times: list[time] = []
+        for text in texts:
+            if not text:
+                continue
+            parsed = parse_hhmm(text)
+            if parsed is None:
+                log.warning("ignoring invalid Bear Trap time %r", text)
+            else:
+                times.append(parsed)
+        return times
+
+    def _expected_bear_trap(self, now: datetime) -> datetime | None:
+        """The trap start whose stop zone ``now`` lies in, or ``None``."""
+        polar = self._config.polar
+        lead = timedelta(minutes=polar.bear_trap_lead_minutes)
+        grace = timedelta(minutes=polar.bear_trap_grace_minutes)
+        for daily in self._bear_trap_times():
+            for day in (-1, 0, 1):
+                start = datetime.combine(now.date() + timedelta(days=day), daily, tzinfo=UTC)
+                if start - lead <= now < start + grace:
+                    return start
+        return None
+
+    def _learn_bear_trap(self, minutes: int) -> None:
+        """Remember the start of a running trap: now - its duration + the minutes left."""
+        polar = self._config.polar
+        start = self._utc_now() - timedelta(minutes=polar.bear_trap_duration_minutes - minutes)
+        start = (start + timedelta(seconds=30)).replace(second=0, microsecond=0)
+        known = [_hhmm_of(daily) for daily in self._bear_trap_times()]
+        merged = merge_bear_trap_time(known, _hhmm(start), polar.bear_trap_same_minutes)
+        if merged != self._store.bear_trap_times():
+            self._store.remember_bear_trap_times(merged)
+            log.info("Bear Trap at %s UTC remembered", _hhmm(start))
 
     def _world_look(self) -> tuple[Screen, Image]:
         """A fresh look at the world map, going back to it from any other screen first."""

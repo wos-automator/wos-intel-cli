@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ from tests.conftest import (
 from wos_intel.config import Config
 from wos_intel.detect import Detector, Image
 from wos_intel.flow import Outcome
-from wos_intel.hunt import PolarTerrorHunt
+from wos_intel.hunt import PolarTerrorHunt, merge_bear_trap_time
 from wos_intel.state import StateStore
 
 pytestmark = pytest.mark.component
@@ -78,6 +79,7 @@ BEAR_21 = "ref-btrap-world-21min"  # Marching 5/6, icon "21min"
 BEAR_20 = "ref-btrap-world-20min"  # Marching 6/6, icon "20min"
 BEAR_UNREADABLE = "bear-trap-unreadable"  # Marching 1/6, icon without its label
 BEAR_SCREENS = (BEAR_21, BEAR_20)
+NOON = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)  # far from every Bear Trap time of the tests
 
 
 def make_bear_trap_unreadable() -> Image:
@@ -192,8 +194,10 @@ def make_hunt(
     detector: Detector,
     state_file: Path,
     config: Config | None = None,
+    utc_start: datetime = NOON,
     **kwargs: object,
 ) -> PolarTerrorHunt:
+    """The hunt on the fake game; its wall clock starts at ``utc_start``, runs with the fake one."""
     clock = FakeClock()
     game.clock = clock
     return PolarTerrorHunt(
@@ -203,6 +207,7 @@ def make_hunt(
         StateStore(state_file),
         sleep=clock.sleep,
         clock=clock.clock,
+        now=lambda: utc_start + timedelta(seconds=clock.now),
         **kwargs,  # type: ignore[arg-type]
     )
 
@@ -645,3 +650,110 @@ def test_dry_run_reports_the_bear_trap(
     assert game.clock is not None and game.clock.now == 0.0
     messages = [record.getMessage() for record in caplog.records]
     assert "dry run: Bear Trap running, 21 min left, the hunt would pause" in messages
+
+
+# ---------------------------------------------------------------------- US-7.6
+
+
+def at(hour: int, minute: int) -> datetime:
+    return datetime(2026, 12, 4, hour, minute, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("times", "start", "merged"),
+    [
+        ([], "20:00", ["20:00"]),  # first time learned
+        (["20:05"], "20:00", ["20:00"]),  # the same trap, moved a little
+        (["23:50"], "00:10", ["00:10"]),  # the same trap across midnight
+        (["08:00"], "20:00", ["08:00", "20:00"]),  # the second trap of the day
+        (["08:00", "19:00"], "21:00", ["08:00", "21:00"]),  # a third: replaces the nearer one
+        (["08:00", "19:00"], "08:10", ["08:10", "19:00"]),
+    ],
+)
+def test_merge_bear_trap_time(times: list[str], start: str, merged: list[str]) -> None:
+    assert merge_bear_trap_time(times, start, 30.0) == merged
+
+
+def test_no_rally_from_5_min_before_a_configured_bear_trap(
+    hunt_game: GameFactory,
+    detector: Detector,
+    state_file: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])  # no icon shows: the trap does not start
+    caplog.set_level("INFO")
+
+    hunt = make_hunt(game, detector, state_file, hunt_config(bear_trap_1="20:00"), at(19, 57))
+    outcome = hunt.run()
+
+    assert outcome is Outcome.MISSION_LIMIT
+    assert first_tap_time(game, WORLD_1) == 13 * 60.0  # 19:57 + 13 min = 20:10, end of the grace
+    messages = [record.getMessage() for record in caplog.records]
+    assert (
+        "Bear Trap expected at 20:00 UTC: no rally until it starts, at the latest until 20:10"
+        in messages
+    )
+    assert "Bear Trap did not start by 20:10 UTC, continuing" in messages
+    assert StateStore(state_file).bear_trap_times() is None  # nothing learned, nothing removed
+
+
+def test_bear_trap_icon_teaches_its_start(
+    hunt_game: GameFactory,
+    detector: Detector,
+    state_file: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    game = hunt_game([BEAR_21, WORLD_2])
+    game.timed[BEAR_21] = (60.0, WORLD_1)
+    caplog.set_level("INFO")
+
+    hunt = make_hunt(game, detector, state_file, utc_start=at(20, 9))
+    hunt.run()
+
+    assert StateStore(state_file).bear_trap_times() == ["20:00"]  # 20:09 - 30 min + 21 min
+    messages = [record.getMessage() for record in caplog.records]
+    assert "Bear Trap at 20:00 UTC remembered" in messages
+    assert game.rallies() == 1
+
+
+def test_learned_times_take_precedence_over_the_configured_ones(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    StateStore(state_file).remember_bear_trap_times(["14:00"])
+    game = hunt_game([WORLD_1, WORLD_2])
+
+    config = hunt_config(bear_trap_1="20:00")
+    hunt = make_hunt(game, detector, state_file, config, at(19, 57))
+    hunt.run()
+
+    assert first_tap_time(game, WORLD_1) == 0.0  # 20:00 is no longer a trap time
+    assert StateStore(state_file).bear_trap_times() == ["14:00"]
+
+
+def test_unreadable_minutes_teach_nothing(
+    hunt_game: GameFactory, detector: Detector, state_file: Path
+) -> None:
+    game = hunt_game([BEAR_UNREADABLE, WORLD_2])
+    game.timed[BEAR_UNREADABLE] = (75.0, WORLD_1)
+
+    make_hunt(game, detector, state_file, utc_start=at(20, 9)).run()
+
+    assert StateStore(state_file).bear_trap_times() is None
+
+
+def test_dry_run_reports_an_expected_bear_trap(
+    hunt_game: GameFactory,
+    detector: Detector,
+    state_file: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    game = hunt_game([WORLD_1, WORLD_2])
+    caplog.set_level("INFO")
+
+    config = hunt_config(bear_trap_2="20:00")
+    outcome = make_hunt(game, detector, state_file, config, at(19, 57), dry_run=True).run()
+
+    assert outcome is Outcome.DRY_RUN
+    assert game.clock is not None and game.clock.now == 0.0
+    messages = [record.getMessage() for record in caplog.records]
+    assert "dry run: Bear Trap expected at 20:00 UTC, the hunt would wait" in messages

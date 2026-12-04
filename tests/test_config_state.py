@@ -175,3 +175,24 @@ def test_unusable_event_hold_means_not_holding(tmp_path: Path, content: str) -> 
     path.write_text(content, encoding="utf-8")
 
     assert not StateStore(path).holding(NOW)
+
+
+def test_bear_trap_times_are_remembered(tmp_path: Path) -> None:
+    """TS-6.6: learned Bear Trap times outlive the run, beside the boss lock."""
+    path = tmp_path / "state.json"
+    store = StateStore(path)
+    store.lock_boss(NOW, 3600)
+    assert store.bear_trap_times() is None  # nothing learned yet
+
+    store.remember_bear_trap_times(["20:00", "08:30"])
+
+    again = StateStore(path)
+    assert again.bear_trap_times() == ["20:00", "08:30"]
+    assert again.boss_locked(NOW)
+
+
+def test_invalid_bear_trap_times_are_dropped(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    path.write_text(json.dumps({"bear_trap": {"times": ["20:00", "25:00", "noon", 7]}}))
+
+    assert StateStore(path).bear_trap_times() == ["20:00"]

@@ -123,6 +123,12 @@ rally_time_box_offset = [-67, -2]  # check box of "3 min", relative to its label
 toggle_tap_offset = [0, -70]       # troop toggle button, relative to its label
 bear_trap_extra_minutes = 1.0  # Bear Trap: pause for the minutes shown plus this many (§9.7)
 bear_trap_poll = 30.0          # Bear Trap minutes unreadable: look at the icon again after this long
+bear_trap_1 = ""               # daily Bear Trap start, "HH:MM" UTC as the game shows it; "" = none
+bear_trap_2 = ""               # the second trap of the day; learned times in state.json win (§9.8)
+bear_trap_lead_minutes = 5.0   # no rally from this long before a trap start ...
+bear_trap_grace_minutes = 10.0 # ... until it starts, at the latest this long after it
+bear_trap_duration_minutes = 30.0  # a trap runs this long: start = now - this + minutes left
+bear_trap_same_minutes = 30.0  # a learned start this close to a known time is the same trap
 
 [paths]
 templates = "templates"
