@@ -186,8 +186,9 @@ questions.)
   configuration, so that the hunt stops **before** a trap starts and its rallies do not run into it.
 - The hunt notices a moved trap and remembers its time: the first time it is caught by the icon
   (§9.7), from then on it knows the time. What the hunt learns is kept in the state file, beside the
-  boss lock, and takes precedence over the configured times; the hunt never writes the configuration
-  (proposed by Claude, accepted).
+  boss lock; the hunt never writes the configuration (proposed by Claude, accepted). The hunt uses
+  the configured and the learned times together; configured times stay until the operator removes
+  them (proposed by Claude with the decision below).
 - **Stop zone:** from **5 minutes before the start** of a trap on, no rally is started, because a
   rally holds its queue for up to 5 minutes (§9.3).
 - **Learning the start** when the hunt meets a running trap: the trap runs 30 minutes, so with
@@ -197,8 +198,13 @@ questions.)
 - If the minutes cannot be read, the stakeholder's fallback is: stop zone from `now − 35 min`, end at
   `now + 35 min`. Such a sighting does **not change** the remembered time, it only pauses the hunt
   (§9.7, 2.) (proposed by Claude, accepted).
-- **Two times, one sighting:** a sighting at a new time replaces the **nearer** of the two remembered
-  times (proposed by Claude, accepted).
+- **A new trap is added** (decision of the stakeholder, replaces "the nearer one is replaced"): a
+  sighting at a time the hunt does not know yet is simply added to the state. This happens only
+  rarely, so the state may hold three or more traps. A sighting within 30 minutes of a known time is
+  the same trap (proposed by Claude).
 - **No trap at the remembered time:** the hunt gives the trap a **grace period of 10 minutes** to start
-  and then continues the Polar Terror hunt. The time stays remembered. This also covers a day without
-  a trap.
+  and then continues the Polar Terror hunt. This also covers a day without a trap.
+- **Miss counter** (decision of the stakeholder): the state counts for every learned trap how often in
+  a row its window passed without the trap. A trap whose window has not been hit **three consecutive
+  times** is removed from the state; a hit sets the counter back to 0. Only windows the hunt was
+  running in count.

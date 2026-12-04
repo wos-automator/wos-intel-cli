@@ -2,7 +2,7 @@
 === US-7.6 Stop the hunt before a remembered Bear Trap
 
 Status:: Done (0.3.0) – verified on the fake game; device run open +
-Effort:: 4 h +
+Effort:: 5 h +
 Traces to:: <<TS-6.6>>, <<FR-6.8>>
 
 As the operator, I want the hunt to know the Bear Trap times, from my configuration or learned
@@ -13,24 +13,30 @@ runs into the trap and a moved trap costs me only one surprise.
 . With a trap time set in the configuration, the hunt starts no rally from 5 minutes before it;
   it looks for the icon every 30 s and continues 10 minutes after the start if none shows.
 . An icon with readable minutes teaches the start (now − 30 min + minutes left), kept in
-  `state.json` across runs: it replaces the same trap (within 30 minutes), takes a free place, or
-  replaces the nearer of two times. Unreadable minutes teach nothing.
-. Learned times take precedence over the configured ones; `config.toml` is never written.
+  `state.json` across runs: a start within 30 minutes of a known time is that trap, any other is
+  added, without a limit on the number of traps. Unreadable minutes teach nothing.
+. Every learned trap counts its windows in a row without the trap; the icon in its window sets
+  the count to 0; after three windows without the trap it is forgotten. Configured times are
+  never forgotten, and `config.toml` is never written.
 . A dry run logs an expected trap and never sleeps.
 
 .Technical tasks
-. `StateStore.bear_trap_times`, `StateStore.remember_bear_trap_times` (<<TS-6.6>>).
-. `hunt.merge_bear_trap_time`; `_bear_trap_times`, `_expected_bear_trap`, `_learn_bear_trap` and
-  the stop zone in `_pause_for_bear_trap` of `PolarTerrorHunt`.
+. `state.BearTrap`, `StateStore.bear_traps`, `StateStore.remember_bear_traps` (<<TS-6.6>>).
+. `hunt.record_bear_trap_start`, `record_bear_trap_hit`, `record_bear_trap_miss`;
+  `_bear_trap_starts`, `_expected_bear_trap`, `_learn_bear_trap`, the hit and the stop zone with
+  its miss in `_pause_for_bear_trap` of `PolarTerrorHunt`.
 . `[polar]` keys `bear_trap_1`, `bear_trap_2`, `bear_trap_lead_minutes`, `bear_trap_grace_minutes`,
-  `bear_trap_duration_minutes`, `bear_trap_same_minutes`.
+  `bear_trap_duration_minutes`, `bear_trap_same_minutes`, `bear_trap_max_misses`.
 
 .Test criteria
-* Unit test: `merge_bear_trap_time` – empty list, the same trap (also across midnight), a second
-  trap, two known times with a third; `StateStore` keeps the times and drops invalid entries.
+* Unit test: `record_bear_trap_start` – first trap, the same trap moved a little (also across
+  midnight), a configured time, a third trap added; `record_bear_trap_hit` and
+  `record_bear_trap_miss` up to the drop; `StateStore` keeps the traps with their counts and drops
+  invalid entries.
 * Component test (`tests/test_hunt.py`), on the fake game with a UTC clock: a configured trap at
   20:00 and a start at 19:57 tap nothing until 20:10, then the rally starts; `ref-btrap-world-21min`
-  at 20:09 stores `20:00`; a learned time overrides a configured one; unreadable minutes store
-  nothing; a dry run logs the expected trap.
+  at 20:09 stores `20:00`; a trap at a new time is added beside two known ones; the icon in the
+  window of a learned trap sets its count to 0 and logs no miss; the third window without the trap
+  forgets it; unreadable minutes store nothing; a dry run logs the expected trap.
 * Integration test: the state file round trip is part of the unit test with a temporary file.
 * Blackbox test: none, the hunt needs the device; manual run on the device.
