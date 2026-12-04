@@ -1,0 +1,36 @@
+[[TS-6.5]]
+=== TS-6.5 Pause during the Bear Trap
+
+Implements <<FR-6.7>>; part of `hunt.PolarTerrorHunt` (<<TS-6.2>>), realises LF-4 and LF-5.
+
+`_rally()` begins with the queue wait and the Bear Trap check on the same look at the world map:
+`_await_free_queue()` (<<TS-6.3>>) returns the screen and its image, then
+`_pause_for_bear_trap(image)` decides. `True` returns from `_rally()` without a rally; the run
+loop calls `_rally()` again, which waits for a queue and checks the Bear Trap anew. So neither a
+long queue wait nor a pause lets a rally start while the icon is shown.
+
+`_pause_for_bear_trap(image) -> bool`:
+
+* `Detector.find_bear_trap` (<<TS-6.4>>) `None`: if the previous call paused, log
+  `Bear Trap over`; return `False`.
+* Icon shown: `read_bear_trap_minutes`. While it is `None` and `timing.expect_timeout` has not
+  passed, look again after `timing.poll_interval` with `_world_look()`; an icon that is gone on
+  a later look counts as gone. Still `None`: raise `RunEnded(Outcome.BEAR_TRAP_UNREADABLE)`
+  ("Bear Trap minutes unreadable", `ok`).
+* Minutes N: log `Bear Trap running, N min left: pausing for M min` with
+  M = N + `polar.bear_trap_extra_minutes`, `sleep(M * 60)`, remember the pause, return `True`.
+
+The pause starts no clock of the queue wait: `_await_free_queue()` starts its own on every call.
+The failure counter of the run loop is not touched by a pause.
+
+Dry run (`run()`): before the dry-run line, the world map of the start is checked with
+`find_bear_trap` and `read_bear_trap_minutes`; a shown icon logs
+`dry run: Bear Trap running, N min left, the hunt would pause` (or `minutes unreadable`). The dry
+run then ends as without it (`DRY_RUN`), never sleeping.
+
+Settings: `[polar]` `bear_trap_extra_minutes`; `[timing]` `expect_timeout`, `poll_interval`.
+
+Checked by `tests/test_hunt.py` on the fake game with the world maps of `ref/pb-hunt/beartrap/`:
+`test_bear_trap_pauses_the_hunt_for_the_minutes_shown_plus_one`,
+`test_hunt_continues_when_the_bear_trap_is_over`, `test_unreadable_bear_trap_minutes_end_the_hunt`,
+`test_bear_trap_pause_does_not_count_towards_the_queue_wait`, `test_dry_run_reports_the_bear_trap`.

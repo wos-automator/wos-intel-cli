@@ -9,3 +9,7 @@ include::TS-6.1-polar-terror-detection.adoc[]
 include::TS-6.2-polar-terror-hunt-runner.adoc[]
 
 include::TS-6.3-queue-wait-and-end.adoc[]
+
+include::TS-6.4-bear-trap-detection.adoc[]
+
+include::TS-6.5-bear-trap-pause.adoc[]

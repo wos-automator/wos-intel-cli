@@ -138,3 +138,37 @@ Beartrap icon in the city screen is in [ref-btrap-icon-city.png](../../ref/pb-hu
 Beartrap icon in the world screen is in [ref-btrap-icon-world.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-world.png)
 
 The icon is a white bear face with a fierce open mouth. It sits left to the letter envelope on the lower right corner of the screen.
+
+**Screens** (series of 2026-12-04, 20:04:52–20:09:40 UTC, 720×1280, during "Hunting Trap 2"; added by
+Claude from the series):
+
+| Screen | Distinguishing feature | Reference image |
+|---|---|---|
+| World map, Bear Trap running | Round icon with a blue ring and the white bear face, centre ≈ 558,1044, radius ≈ 34, left of the mail envelope (≈ 663,1048) and right of the coordinates bar. Below it, over the ring, the white label **"25min"** (≈ x 539–581, y 1075–1087) | [ref-btrap-icon-world.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-world.png), [ref-btrap-world-23min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-23min.png), [ref-btrap-world-22min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-22min.png), [ref-btrap-world-21min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-21min.png), [ref-btrap-world-20min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-20min.png) |
+| City, Bear Trap running | The same icon at the same place, label "24min" | [ref-btrap-icon-city.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-city.png) |
+| World map, trap popup open | The popup of the trap ("Lv. 1 Raging Bear", "Damage Ranking", "Rally") covers the left half of the icon: the icon does not count as shown | [ref-btrap-world-popup.png](../../ref/pb-hunt/beartrap/ref-btrap-world-popup.png) |
+
+The trap itself stands on the world map with the label **"Ends in: 00:20:21"** (at 20:09:39). The
+other screens of the series (the "War" list of the alliance rallies against the "Lv. 1 Raging Bear"
+with "Auto-Join", the "Deploy" screen of a joined rally, the "Icefire Warhymn League") do not show the
+icon.
+
+**Measured values:**
+
+- The label shows the **whole minutes left**, rounded down: "25min" at 20:04:52, "24min" from
+  20:05:04, "23min" from 20:06:09, "22min" from 20:07:02, "21min" from 20:08:06, "20min" from
+  20:09:04. At 20:09:39 the trap shows "Ends in: 00:20:21" and the icon "20min": the event ends
+  at 20:30:00 UTC, and every change of the label matches the minutes left, rounded down.
+- The icon stands at the same place on the world map and in the city, in all 56 frames that show it.
+- The hunt has to wait at least the minutes shown plus one, so that the label never ends the pause
+  before the event.
+
+**Still open (Bear Trap):**
+
+1. Does the icon also show **before** the event (announcement with a countdown to the start, like
+   Flame and Fangs, §3.7)? The series starts during the event. If it does, the rule above pauses the
+   hunt before the event as well.
+2. How does the label read below one minute ("0min", seconds) and above 59 minutes? The series shows
+   20–25 min only; the digits 6–9 of this label are not in it yet.
+3. A rally started shortly before the event is still rallying when the trap opens (up to 5 min,
+   §9.3). Is that acceptable?
