@@ -50,7 +50,8 @@ LF-4 Decide
 |choose the next step from what is seen and remembered: enter, claim, start which mission,
 use the expert, hold a rally, wait or end; a screen for which no step fits goes to LF-6
 |<<FR-3.1>>, <<FR-3.2>>, <<FR-3.3>>, <<FR-3.5>>, <<FR-3.7>>, <<FR-3.8>>, <<FR-3.9>>,
-<<FR-4.3>>, <<FR-5.3>>, <<FR-5.4>>, <<FR-6.3>>, <<FR-6.4>>, <<FR-6.5>>, <<FR-6.7>>
+<<FR-4.3>>, <<FR-5.3>>, <<FR-5.4>>, <<FR-6.3>>, <<FR-6.4>>, <<FR-6.5>>, <<FR-6.7>>,
+<<FR-6.8>>
 
 |
 [[LF-5]]
@@ -70,8 +71,8 @@ current one; its taps and BACK presses are carried out by LF-5
 |
 [[LF-7]]
 LF-7 Remember
-|keep what has to outlive a run: the boss lock, the event hold
-|<<FR-3.5>>, <<FR-5.3>>
+|keep what has to outlive a run: the boss lock, the event hold, the learned Bear Trap times
+|<<FR-3.5>>, <<FR-5.3>>, <<FR-6.8>>
 
 |
 [[LF-8]]
@@ -83,7 +84,7 @@ LF-8 Guard
 [[LF-9]]
 LF-9 Operate
 |take the operator's command and settings
-|<<FR-1.3>>, <<FR-1.5>>, <<FR-6.1>>
+|<<FR-1.3>>, <<FR-1.5>>, <<FR-6.1>>, <<FR-6.8>>
 
 |
 [[LF-10]]

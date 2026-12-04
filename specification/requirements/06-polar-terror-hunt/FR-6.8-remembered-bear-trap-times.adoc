@@ -1,0 +1,25 @@
+[[FR-6.8]]
+=== FR-6.8 Remembered Bear Trap times
+
+The hunt knows up to two daily start times of the Bear Trap, from the configuration or learned
+from the icon, and starts no rally from 5 minutes before such a start on (SPEC.md §9.8).
+
+.Acceptance criteria
+. Up to two daily start times of the Bear Trap can be set in the configuration, in UTC as the
+  game shows them.
+. When the hunt sees the icon with readable minutes (<<FR-6.6>>), the trap started 30 minutes
+  before the end it shows: start = now − 30 min + minutes left. The start is remembered across
+  runs and replaces the remembered time within 30 minutes of it (the same trap); otherwise it
+  takes a free one of the two places, and with both taken it replaces the nearer time. A changed
+  time is logged. An icon with unreadable minutes changes nothing.
+. Learned times take precedence over the configured ones; the configuration itself is never
+  written.
+. From 5 minutes before a remembered start on, the hunt starts no rally and waits for the icon,
+  looking every 30 seconds (configurable); once the icon shows, <<FR-6.7>> applies.
+. If no icon shows by 10 minutes after the remembered start, the hunt continues and logs it; the
+  time stays remembered.
+. The wait does not count towards the wait for a free march queue (<<FR-6.4>>). A dry run never
+  waits: it logs an expected trap and ends like a dry run without it.
+
+Stakeholder need:: SPEC.md §9.8 +
+Effort:: 4 h

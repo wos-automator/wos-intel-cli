@@ -19,3 +19,5 @@ include::FR-6.5-end-on-red-stamina.adoc[]
 include::FR-6.6-bear-trap-icon.adoc[]
 
 include::FR-6.7-pause-during-bear-trap.adoc[]
+
+include::FR-6.8-remembered-bear-trap-times.adoc[]

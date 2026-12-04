@@ -176,3 +176,29 @@ icon.
    handling them is a later, automatic step.
 4. The pause of the minutes shown **plus one minute** is approved (proposed by Claude). Unreadable
    minutes are retried as in 2., instead of ending the run.
+
+### 9.8 Remembered Bear Trap times
+
+(Written by Claude from the stakeholder's message of 2026-12-04, with the decisions on Claude's
+questions.)
+
+- There can be **two Bear Trap times** over the course of a day. The times can be set in the
+  configuration, so that the hunt stops **before** a trap starts and its rallies do not run into it.
+- The hunt notices a moved trap and remembers its time: the first time it is caught by the icon
+  (§9.7), from then on it knows the time. What the hunt learns is kept in the state file, beside the
+  boss lock, and takes precedence over the configured times; the hunt never writes the configuration
+  (proposed by Claude, accepted).
+- **Stop zone:** from **5 minutes before the start** of a trap on, no rally is started, because a
+  rally holds its queue for up to 5 minutes (§9.3).
+- **Learning the start** when the hunt meets a running trap: the trap runs 30 minutes, so with
+  `remaining` minutes shown under the icon it started at `now − 30 min + remaining`. The stop zone
+  begins 5 minutes earlier, at `now − 35 min + remaining` (the stakeholder's formula; it already
+  contains the 5 minutes). The end of the trap is `now + remaining + 1 min` (§9.7).
+- If the minutes cannot be read, the stakeholder's fallback is: stop zone from `now − 35 min`, end at
+  `now + 35 min`. Such a sighting does **not change** the remembered time, it only pauses the hunt
+  (§9.7, 2.) (proposed by Claude, accepted).
+- **Two times, one sighting:** a sighting at a new time replaces the **nearer** of the two remembered
+  times (proposed by Claude, accepted).
+- **No trap at the remembered time:** the hunt gives the trap a **grace period of 10 minutes** to start
+  and then continues the Polar Terror hunt. The time stays remembered. This also covers a day without
+  a trap.

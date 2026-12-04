@@ -1,0 +1,56 @@
+[[TS-6.6]]
+=== TS-6.6 Remembered Bear Trap times
+
+Implements <<FR-6.8>>; part of `hunt.PolarTerrorHunt` (<<TS-6.5>>) with the store in `state`,
+realises LF-4, LF-7 and LF-9.
+
+Times are daily start times in UTC, written `HH:MM` as the game header shows them. `now` is
+`Runner._now()` converted to UTC (`astimezone(UTC)`).
+
+Configuration (`[polar]`): `bear_trap_1`, `bear_trap_2` (`HH:MM`, empty: no time),
+`bear_trap_lead_minutes` (stop zone before the start), `bear_trap_grace_minutes` (wait for the
+icon after the start), `bear_trap_duration_minutes` (length of a trap), `bear_trap_same_minutes`
+(a learned start this close to a remembered time is the same trap).
+
+`state.StateStore` (`state.json`, key `bear_trap`, `{"times": ["HH:MM", ...]}`):
+
+* `bear_trap_times() -> list[str] | None`: the learned times, `None` before the first one was
+  learned. Entries that are not `HH:MM` are dropped with a warning.
+* `remember_bear_trap_times(times: list[str]) -> None`: writes the list (at most two entries).
+
+`hunt.merge_bear_trap_time(times, start, same_minutes) -> list[str]`: the distance of two times
+is measured around midnight (23:50 and 00:10 are 20 minutes apart). A remembered time within
+`same_minutes` of `start` is replaced (the nearest one, if two are); otherwise `start` is added
+while fewer than two times are known; otherwise it replaces the nearer of the two. The order of
+the others is kept.
+
+In `PolarTerrorHunt`:
+
+* `_bear_trap_times() -> list[time]`: `StateStore.bear_trap_times()` if it is not `None`, else
+  the non-empty `bear_trap_1`, `bear_trap_2`. An invalid configured time is logged as a warning
+  and skipped.
+* `_expected_bear_trap(now) -> datetime | None`: for every time its start T on the day before,
+  the day and the day after `now`; the T with T − `bear_trap_lead_minutes` ≤ `now` < T +
+  `bear_trap_grace_minutes`, else `None`.
+* `_learn_bear_trap(minutes)`: start = `now` − (`bear_trap_duration_minutes` − minutes), rounded
+  to the minute; `merge_bear_trap_time` on `_bear_trap_times()`; a changed list is stored and
+  logged as `Bear Trap at HH:MM UTC remembered`. Called by `_pause_for_bear_trap` (<<TS-6.5>>)
+  before every pause with readable minutes; unreadable minutes do not call it.
+* `_pause_for_bear_trap(image)`, icon not shown: after the `Bear Trap over` line,
+  `_expected_bear_trap(now)` decides. A start T: log `Bear Trap expected at HH:MM UTC: no rally
+  until it starts, at the latest until HH:MM` once per T, `sleep(polar.bear_trap_poll)`, return
+  `True` (the queue wait starts anew, as after a pause). `None` after such a wait: log
+  `Bear Trap did not start by HH:MM UTC, continuing`; return `False`. Nothing is removed from the
+  store.
+* Dry run: `_report_bear_trap` also logs `dry run: Bear Trap expected at HH:MM UTC, the hunt would
+  wait` for an expected start, never sleeping.
+
+Settings: `[polar]` `bear_trap_1`, `bear_trap_2`, `bear_trap_lead_minutes`,
+`bear_trap_grace_minutes`, `bear_trap_duration_minutes`, `bear_trap_same_minutes`,
+`bear_trap_poll`.
+
+Checked by `tests/test_config_state.py`: `test_bear_trap_times_are_remembered`,
+`test_invalid_bear_trap_times_are_dropped`; and by `tests/test_hunt.py`:
+`test_merge_bear_trap_time`, `test_no_rally_from_5_min_before_a_configured_bear_trap`,
+`test_bear_trap_icon_teaches_its_start`, `test_learned_times_take_precedence_over_the_configured_ones`,
+`test_unreadable_minutes_teach_nothing`, `test_dry_run_reports_an_expected_bear_trap`.

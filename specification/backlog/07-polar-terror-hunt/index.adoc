@@ -12,3 +12,5 @@ include::US-7.3-fill-queues-end-on-red-stamina.adoc[]
 include::US-7.4-bear-trap-detection.adoc[]
 
 include::US-7.5-pause-during-bear-trap.adoc[]
+
+include::US-7.6-remembered-bear-trap-times.adoc[]
