@@ -1,4 +1,4 @@
-== Release v0.1.3 (unreleased)
+== Release v0.2.0 (2026-12-04)
 
 Built with agent-skills v0.8.0.
 

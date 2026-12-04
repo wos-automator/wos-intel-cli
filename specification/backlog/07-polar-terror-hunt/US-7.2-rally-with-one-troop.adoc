@@ -1,7 +1,7 @@
 [[US-7.2]]
 === US-7.2 Hold a rally with one troop in the mode polar-terror-hunt
 
-Status:: Done (0.1.3) – verified on the fake game; see the device run +
+Status:: Done (0.2.0) – verified on the fake game; see the device run +
 Effort:: 6 h +
 Traces to:: <<TS-6.2>>, <<TS-1.2>>, <<FR-6.1>>, <<FR-6.3>>, <<FR-1.3>>
 
