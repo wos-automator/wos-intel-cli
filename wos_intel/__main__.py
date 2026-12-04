@@ -120,6 +120,17 @@ def _log_values(detector: Detector, state: State, image: Image) -> None:
         log.info("troop toggle %s", "unreadable" if toggle is None else toggle[0].value)
         log.info("troops %s", "unreadable" if troops is None else troops)
         log.info("deploy cost %s", "red" if detector.deploy_cost_red(image) else "white")
+    _log_bear_trap(detector, image)
+
+
+def _log_bear_trap(detector: Detector, image: Image) -> None:
+    """The Bear Trap icon and its minutes left, on every screen (FR-6.6)."""
+    icon = detector.find_bear_trap(image)
+    if icon is None:
+        log.info("bear trap none")
+        return
+    minutes = detector.read_bear_trap_minutes(image, icon)
+    log.info("bear trap %s", "unreadable" if minutes is None else f"{minutes} min left")
 
 
 def _snap(config: Config, name: str, force: bool) -> int:

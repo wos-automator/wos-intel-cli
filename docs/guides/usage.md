@@ -149,8 +149,9 @@ uv run python -m wos_intel detect ref/intel-x.png
 ```
 
 `detect` runs the detection on a 720×1280 image without a device, logs state, stamina, refresh
-timer and symbols, and writes the annotated image next to the input as `<name>.debug.png`. It is
-the quickest way to check a threshold change.
+timer and symbols, the values of the Polar Terror screens and whether the Bear Trap icon is shown
+(`bear trap 25 min left`, `bear trap none`), and writes the annotated image next to the input as
+`<name>.debug.png`. It is the quickest way to check a threshold change.
 
 ## Collecting reference screenshots
 

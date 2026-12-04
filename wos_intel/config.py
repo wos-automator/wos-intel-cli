@@ -127,6 +127,7 @@ class OcrConfig:
     countdown_lo: Hsv = (0, 0, 235)
     countdown_hi: Hsv = (180, 25, 255)
     # "Intel Expires In HH:MM:SS" of the mission dialog: dark grey on a light dialog
+    bear_trap_label_offset: Region = (-28, 28, 34, 46)
     expiry_region: Region = (380, 800, 500, 890)
     dark_lo: Hsv = (0, 0, 40)
     dark_hi: Hsv = (180, 120, 110)
@@ -208,6 +209,7 @@ def _default_regions() -> dict[str, Region]:
         "text_quick_select": (0, 1220, 160, 1280),
         "btn_troop_plus": (600, 640, 720, 1060),
         "text_rally_deploy": (400, 1150, 720, 1260),
+        "bear_trap_icon": (480, 960, 640, 1120),
     }
 
 

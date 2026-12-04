@@ -1,7 +1,7 @@
 [[US-7.4]]
 === US-7.4 Recognise the Bear Trap icon and its minutes left
 
-Status:: Open +
+Status:: Done (0.3.0) +
 Effort:: 3 h +
 Traces to:: <<TS-6.4>>, <<FR-6.6>>
 

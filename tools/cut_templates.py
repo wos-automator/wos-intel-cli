@@ -38,6 +38,13 @@ DIGIT_SOURCES: tuple[tuple[str, str, Region, str, str], ...] = (
     ("expiry-b", "hunt-1-dialog", (380, 800, 500, 890), "134842", "dark"),
     ("expiry-c", "hunt-1-dialog-banner", (380, 800, 500, 890), "145941", "dark"),
     ("expiry-d", "rescue-1-dialog-banner", (380, 800, 500, 890), "145919", "dark"),
+    # minutes left below the Bear Trap icon, "NNmin" (SPEC.md §9.7); "min" drops out as too low
+    ("btrap-a", "pb-hunt/beartrap/ref-btrap-icon-world", (530, 1072, 592, 1090), "25", "white"),
+    ("btrap-b", "pb-hunt/beartrap/ref-btrap-icon-city", (530, 1072, 592, 1090), "24", "white"),
+    ("btrap-c", "pb-hunt/beartrap/ref-btrap-world-23min", (530, 1072, 592, 1090), "23", "white"),
+    ("btrap-d", "pb-hunt/beartrap/ref-btrap-world-22min", (530, 1072, 592, 1090), "22", "white"),
+    ("btrap-e", "pb-hunt/beartrap/ref-btrap-world-21min", (530, 1072, 592, 1090), "21", "white"),
+    ("btrap-f", "pb-hunt/beartrap/ref-btrap-world-20min", (530, 1072, 592, 1090), "20", "white"),
 )
 
 # name, reference image, region
@@ -73,6 +80,8 @@ CUTS: tuple[tuple[str, str, Region], ...] = (
     ("text_quick_select", "pb-hunt/pbh-search-rally-squad-none", (6, 1239, 133, 1261)),
     ("btn_troop_plus", "pb-hunt/pbh-search-rally-squad", (634, 694, 684, 742)),
     ("text_rally_deploy", "pb-hunt/pbh-search-rally-squad-one", (507, 1186, 591, 1212)),
+    # bear face of the Bear Trap icon inside its ring, without the label below (SPEC.md §9.7)
+    ("bear_trap_icon", "pb-hunt/beartrap/ref-btrap-icon-world", (534, 1020, 582, 1068)),
 )
 
 # name, reference image, region: white mask of a symbol, matched like paw_mask & co (SPEC 3.5)

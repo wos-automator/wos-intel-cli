@@ -139,6 +139,8 @@ REQUIRED_TEMPLATES: tuple[str, ...] = (
     "text_quick_select",
     "btn_troop_plus",
     "text_rally_deploy",
+    # Bear Trap icon, world map and city (SPEC.md §9.7)
+    "bear_trap_icon",
 )
 
 TOGGLE_TEMPLATES: dict[Toggle, str] = {
@@ -760,6 +762,31 @@ class Detector:
         """Seconds until the event starts ("Opens in HH:MM:SS" below the icon)."""
         ocr = self._config.ocr
         return self._read_hhmmss(image, ocr.countdown_region, (ocr.countdown_lo, ocr.countdown_hi))
+
+    def find_bear_trap(self, image: Image) -> Match | None:
+        """The Bear Trap icon left of the mail envelope, world map and city (TS-6.4)."""
+        return self.find(image, "bear_trap_icon")
+
+    def read_bear_trap_minutes(self, image: Image, icon: Match | None = None) -> int | None:
+        """Minutes left of the Bear Trap ("NNmin" below its icon); ``None`` without them.
+
+        The leading glyphs that are digits are the minutes; the lower letters "min" drop out
+        of the segmentation.
+        """
+        icon = icon if icon is not None else self.find_bear_trap(image)
+        if icon is None:
+            return None
+        dx0, dy0, dx1, dy1 = self._config.ocr.bear_trap_label_offset
+        region = (icon.x + dx0, icon.y + dy0, icon.x + dx1, icon.y + dy1)
+        digits: list[int] = []
+        for glyph in self._glyphs_of(image, region):
+            score, digit = self._classify(glyph)
+            if score < self._config.ocr.glyph_threshold:
+                break
+            digits.append(digit)
+        if not digits:
+            return None
+        return int("".join(str(digit) for digit in digits))
 
     def read_marches(self, image: Image) -> tuple[int, int] | None:
         """Busy and total march queues of "Marching N/M" on the world map (BUG-0014).

@@ -1,0 +1,10 @@
+== Release v0.3.0 (unreleased)
+
+Built with agent-skills v0.8.0.
+
+=== Features
+
+* Bear Trap icon: the icon with the white bear face left of the mail envelope is recognised on
+  the world map and in the city, and the minutes left of the event below it are read; `detect`
+  reports `bear trap N min left`, `bear trap unreadable` or `bear trap none` on every screenshot
+  (<<US-7.4>>, <<FR-6.6>>).
