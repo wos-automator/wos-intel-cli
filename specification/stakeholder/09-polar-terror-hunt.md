@@ -99,8 +99,7 @@ Lv. 8 Abyssal Shelldragons.
 - Wait until one queue is free ("Marching 5/6" or lower): check the header **every 30 seconds**
   (decision of the stakeholder).
 - Then carry on with the Polar Terror hunt (9.2).
-- If no queue gets free within 15 minutes (configurable), the hunt ends regularly (proposed by
-  Claude after the rule of the Intel run, §5; approved by the stakeholder).
+- If no queue gets free within 15 minutes (configurable), the hunt ends regularly (after the rule of the Intel run, §5).
 
 ### 9.5 Problem: not enough stamina
 
@@ -139,8 +138,7 @@ Beartrap icon in the world screen is in [ref-btrap-icon-world.png](../../ref/pb-
 
 The icon is a white bear face with a fierce open mouth. It sits left to the letter envelope on the lower right corner of the screen.
 
-**Screens** (series of 2026-12-04, 20:04:52–20:09:40 UTC, 720×1280, during "Hunting Trap 2"; added by
-Claude from the series):
+**Screens** (series of 2026-12-04, 20:04:52–20:09:40 UTC, 720×1280, during "Hunting Trap 2"):
 
 | Screen | Distinguishing feature | Reference image |
 |---|---|---|
@@ -174,37 +172,34 @@ icon.
 3. Rallies that are already running when the trap starts are not acceptable, but other players
    cancel them, and cancelling a rally also sends the joined players back. For now they keep running;
    handling them is a later, automatic step.
-4. The pause of the minutes shown **plus one minute** is approved (proposed by Claude). Unreadable
+4. The pause of the minutes shown **plus one minute**. Unreadable
    minutes are retried as in 2., instead of ending the run.
 
 ### 9.8 Remembered Bear Trap times
-
-(Written by Claude from the stakeholder's message of 2026-12-04, with the decisions on Claude's
-questions.)
 
 - There can be **two Bear Trap times** over the course of a day. The times can be set in the
   configuration, so that the hunt stops **before** a trap starts and its rallies do not run into it.
 - The hunt notices a moved trap and remembers its time: the first time it is caught by the icon
   (§9.7), from then on it knows the time. What the hunt learns is kept in the state file, beside the
-  boss lock; the hunt never writes the configuration (proposed by Claude, accepted). The hunt uses
+  boss lock; the hunt never writes the configuration. The hunt uses
   the configured and the learned times together; configured times stay until the operator removes
-  them (proposed by Claude with the decision below).
+  them.
 - **Stop zone:** from **5 minutes before the start** of a trap on, no rally is started, because a
   rally holds its queue for up to 5 minutes (§9.3).
 - **Learning the start** when the hunt meets a running trap: the trap runs 30 minutes, so with
   `remaining` minutes shown under the icon it started at `now − 30 min + remaining`. The stop zone
-  begins 5 minutes earlier, at `now − 35 min + remaining` (the stakeholder's formula; it already
-  contains the 5 minutes). The end of the trap is `now + remaining + 1 min` (§9.7).
-- If the minutes cannot be read, the stakeholder's fallback is: stop zone from `now − 35 min`, end at
+  begins 5 minutes earlier, at `now − 35 min + remaining` (it already
+  contains the 5 minutes safety margin). The end of the trap is `now + remaining + 1 min` (§9.7).
+- If the minutes cannot be read, the fallback is: stop zone from `now − 35 min`, end at
   `now + 35 min`. Such a sighting does **not change** the remembered time, it only pauses the hunt
-  (§9.7, 2.) (proposed by Claude, accepted).
-- **A new trap is added** (decision of the stakeholder, replaces "the nearer one is replaced"): a
+  (§9.7, 2.).
+- **A new trap is added** : a
   sighting at a time the hunt does not know yet is simply added to the state. This happens only
   rarely, so the state may hold three or more traps. A sighting within 30 minutes of a known time is
-  the same trap (proposed by Claude).
+  the same trap.
 - **No trap at the remembered time:** the hunt gives the trap a **grace period of 10 minutes** to start
   and then continues the Polar Terror hunt. This also covers a day without a trap.
-- **Miss counter** (decision of the stakeholder): the state counts for every learned trap how often in
+- **Miss counter** : the state counts for every learned trap how often in
   a row its window passed without the trap. A trap whose window has not been hit **three consecutive
   times** is removed from the state; a hit sets the counter back to 0. Only windows the hunt was
   running in count.
