@@ -22,17 +22,18 @@ runs into the trap and a moved trap costs me only one surprise.
 
 .Technical tasks
 . `state.BearTrap`, `StateStore.bear_traps`, `StateStore.remember_bear_traps` (<<TS-6.6>>).
-. `hunt.record_bear_trap_start`, `record_bear_trap_hit`, `record_bear_trap_miss`;
-  `_bear_trap_starts`, `_expected_bear_trap`, `_learn_bear_trap`, the hit and the stop zone with
-  its miss in `_pause_for_bear_trap` of `PolarTerrorHunt`.
+. `state.BearState` with `starts`, `window`, `grace_end`, `learn`, `hit`, `miss`.
+. The hit with its closed window and the stop zone with its miss in `_pause_for_bear_trap` of
+  `PolarTerrorHunt`.
 . `[polar]` keys `bear_trap_1`, `bear_trap_2`, `bear_trap_lead_minutes`, `bear_trap_grace_minutes`,
   `bear_trap_duration_minutes`, `bear_trap_same_minutes`, `bear_trap_max_misses`.
 
 .Test criteria
-* Unit test: `record_bear_trap_start` – first trap, the same trap moved a little (also across
-  midnight), a configured time, a third trap added; `record_bear_trap_hit` and
-  `record_bear_trap_miss` up to the drop; `StateStore` keeps the traps with their counts and drops
-  invalid entries.
+* Unit test (`tests/test_config_state.py`): `BearState.learn` – first trap, the same trap moved a
+  little (also across midnight), seen again at its start, a configured time, a third trap added;
+  `hit` and `miss` up to the drop; a configured time is never forgotten; the windows around a
+  start and across midnight; `StateStore` keeps the traps with their counts and drops invalid
+  entries.
 * Component test (`tests/test_hunt.py`), on the fake game with a UTC clock: a configured trap at
   20:00 and a start at 19:57 tap nothing until 20:10, then the rally starts; `ref-btrap-world-21min`
   at 20:09 stores `20:00`; a trap at a new time is added beside two known ones; the icon in the

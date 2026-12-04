@@ -138,10 +138,12 @@ bear_trap_2 = "08:00"
 ```
 
 Whenever the hunt meets a running trap with readable minutes, it works out the start (now − 30
-minutes + the minutes left) and remembers it in `state.json`, replacing the time of the same trap
-or the nearer of the two. From then on the learned times take precedence over `config.toml`; the
-hunt never writes `config.toml`. To go back to the configured times, delete the `bear_trap` entry
-from `state.json`.
+minutes + the minutes left). A start within 30 minutes of a known time is that trap; any other is
+added to `state.json`, however many traps that makes. The hunt uses the configured and the learned
+times together and never writes `config.toml`. Every learned trap counts its windows in a row in
+which it did not show: the icon in its window sets the count back to 0, and after three windows
+without the trap (`polar.bear_trap_max_misses`) it is forgotten. Configured times are never
+forgotten; remove them from `config.toml` yourself.
 
 ### How a hunt ends
 

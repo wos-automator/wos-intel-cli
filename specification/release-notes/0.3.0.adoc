@@ -14,5 +14,6 @@ Built with agent-skills v0.8.0.
   the wait for a free march queue (<<US-7.5>>, <<FR-6.7>>).
 * Remembered Bear Trap times: up to two daily start times in `[polar]` `bear_trap_1` and
   `bear_trap_2` (UTC); from 5 minutes before a start the hunt starts no rally and waits up to 10
-  minutes after it for the icon. A running trap with readable minutes teaches its start, kept in
-  `state.json` and preferred to the configured times (<<US-7.6>>, <<FR-6.8>>).
+  minutes after it for the icon. A running trap with readable minutes teaches its start: a new one
+  is added to `state.json`, and a learned trap that does not show in three windows in a row is
+  forgotten; configured times stay (<<US-7.6>>, <<FR-6.8>>).

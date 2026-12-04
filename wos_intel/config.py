@@ -170,6 +170,7 @@ class PolarConfig:
     bear_trap_grace_minutes: float = 10.0
     bear_trap_duration_minutes: float = 30.0
     bear_trap_same_minutes: float = 30.0
+    bear_trap_max_misses: int = 3
 
 
 @dataclass(frozen=True)

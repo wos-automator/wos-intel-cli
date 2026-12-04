@@ -95,7 +95,8 @@ the annotated debug image
 |<<TS-5.2>>
 
 |`state`
-|`StateStore`: `state.json` with the boss lock, the event hold and the learned Bear Trap times
+|`StateStore`: `state.json` with the boss lock, the event hold and the learned Bear Traps;
+`BearState`: the known Bear Trap times, configured and learned, with their misses
 |<<TS-3.4>>, <<TS-5.2>>, <<TS-6.6>>
 
 |`adb`

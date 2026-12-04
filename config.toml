@@ -129,6 +129,7 @@ bear_trap_lead_minutes = 5.0   # no rally from this long before a trap start ...
 bear_trap_grace_minutes = 10.0 # ... until it starts, at the latest this long after it
 bear_trap_duration_minutes = 30.0  # a trap runs this long: start = now - this + minutes left
 bear_trap_same_minutes = 30.0  # a learned start this close to a known time is the same trap
+bear_trap_max_misses = 3       # a learned trap missed this many windows in a row is forgotten
 
 [paths]
 templates = "templates"
