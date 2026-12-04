@@ -163,12 +163,16 @@ icon.
 - The hunt has to wait at least the minutes shown plus one, so that the label never ends the pause
   before the event.
 
-**Still open (Bear Trap):**
+**Decisions (stakeholder, 2026-12-04):**
 
-1. Does the icon also show **before** the event (announcement with a countdown to the start, like
-   Flame and Fangs, §3.7)? The series starts during the event. If it does, the rule above pauses the
-   hunt before the event as well.
-2. How does the label read below one minute ("0min", seconds) and above 59 minutes? The series shows
-   20–25 min only; the digits 6–9 of this label are not in it yet.
-3. A rally started shortly before the event is still rallying when the trap opens (up to 5 min,
-   §9.3). Is that acceptable?
+1. The icon shows **only from the start of the trap** on. Before the start a popup appears on the
+   top-level screen; there are no screenshots of it yet, and several announcements look alike, so
+   they are collected first. For now the Bear Trap counts as running as soon as the icon appears.
+2. The trap runs **at most 30 minutes**. If its minutes cannot be read, the run does not end: the hunt
+   stays paused, looks at the icon again **every 30 seconds** and continues when the icon is gone.
+   The label has not been seen below 20 min yet; its digits 6–9 are still missing.
+3. Rallies that are already running when the trap starts are not acceptable, but other players
+   cancel them, and cancelling a rally also sends the joined players back. For now they keep running;
+   handling them is a later, automatic step.
+4. The pause of the minutes shown **plus one minute** is approved (proposed by Claude). Unreadable
+   minutes are retried as in 2., instead of ending the run.
