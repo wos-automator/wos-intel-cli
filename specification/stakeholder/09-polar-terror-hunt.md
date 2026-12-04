@@ -126,3 +126,15 @@ an explicit exception to it, with the meaning of "use and 19" and a limit.
 
 1. **Reference image "Marching 6/6"** from a Polar Terror run: `ref/hunt-2-world-queues-busy.png`
    stands in for it; take `pbh-hunting-six-of-six` when the stamina allows five rallies (≥ 125).
+
+### 9.7 Problem: The Beartrap event is running
+
+if the beartrap icon is present, no hunt for polar terror is allowed.
+Pause the hunt for the duration of the Beartrap event, that is written under the beartrap icon.
+continue with the hunt after the Beartrap event is over.
+
+Beartrap icon in the city screen is in [ref-btrap-icon-city.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-city.png)
+
+Beartrap icon in the world screen is in [ref-btrap-icon-world.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-world.png)
+
+The icon is a white bear face with a fierce open mouth. It sits left to the letter envelope on the lower right corner of the screen.
