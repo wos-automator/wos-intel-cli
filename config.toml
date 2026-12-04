@@ -92,6 +92,7 @@ march_label_y = 214         # ... when the word "Marching" stands at this height
 countdown_region = [590, 1228, 695, 1254]  # "Opens in HH:MM:SS" of the Flame and Fangs icon
 countdown_lo = [0, 0, 235]     # its digits are pure white on a light map
 countdown_hi = [180, 25, 255]
+bear_trap_label_offset = [-28, 28, 34, 46]  # "NNmin" below the Bear Trap icon, around its centre
 expiry_region = [380, 800, 500, 890]  # "Intel Expires In HH:MM:SS" of the mission dialog
 dark_lo = [0, 0, 40]           # its digits are dark grey on the light dialog
 dark_hi = [180, 120, 110]
@@ -120,6 +121,15 @@ cost_min_value = 120        # ... and value ...
 cost_red_min_fraction = 0.2 # ... on at least this fraction of the cost region
 rally_time_box_offset = [-67, -2]  # check box of "3 min", relative to its label
 toggle_tap_offset = [0, -70]       # troop toggle button, relative to its label
+bear_trap_extra_minutes = 1.0  # Bear Trap: pause for the minutes shown plus this many (§9.7)
+bear_trap_poll = 30.0          # Bear Trap minutes unreadable: look at the icon again after this long
+bear_trap_1 = ""               # daily Bear Trap start, "HH:MM" UTC as the game shows it; "" = none
+bear_trap_2 = ""               # the second trap of the day; learned times in state.json win (§9.8)
+bear_trap_lead_minutes = 5.0   # no rally from this long before a trap start ...
+bear_trap_grace_minutes = 10.0 # ... until it starts, at the latest this long after it
+bear_trap_duration_minutes = 30.0  # a trap runs this long: start = now - this + minutes left
+bear_trap_same_minutes = 30.0  # a learned start this close to a known time is the same trap
+bear_trap_max_misses = 3       # a learned trap missed this many windows in a row is forgotten
 
 [paths]
 templates = "templates"
@@ -163,3 +173,4 @@ text_withdraw_all = [0, 1220, 160, 1280]
 text_quick_select = [0, 1220, 160, 1280]
 btn_troop_plus = [600, 640, 720, 1060]
 text_rally_deploy = [400, 1150, 720, 1260]
+bear_trap_icon = [480, 960, 640, 1120]

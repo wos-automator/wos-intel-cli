@@ -1,0 +1,18 @@
+[[FR-6.6]]
+=== FR-6.6 Bear Trap icon and minutes left
+
+While the Bear Trap event runs, an icon with a white bear face in the lower right corner of the
+world map and of the city shows the minutes left of the event ("25min"); the detection tells
+whether the icon is shown and reads its minutes (SPEC.md §9.7).
+
+.Acceptance criteria
+. The icon is detected on the world map and in the city when it is shown. An icon that a popup
+  covers counts as not shown.
+. Its label is read as the whole minutes left of the event.
+. The detection of a screenshot file reports the icon with its minutes, an icon whose minutes
+  cannot be read, or that no icon is shown.
+. On the reference screenshots of `ref/pb-hunt/beartrap/` the icon and its minutes are read as
+  the screen shows them; on every other reference screenshot no icon is reported.
+
+Stakeholder need:: SPEC.md §9.7 +
+Effort:: 3 h

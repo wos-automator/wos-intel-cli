@@ -118,6 +118,33 @@ whoever started the marches below it (gathering, rallies joined by auto-join). W
 the next rally starts; with all queues busy, or an unreadable counter, the hunt looks again every
 30 seconds.
 
+### Bear Trap
+
+While the Bear Trap runs, the hunt starts no rally. The event shows an icon with a white bear face
+left of the mail envelope, with the minutes left below it ("25min"). The hunt then pauses for those
+minutes plus one (`polar.bear_trap_extra_minutes`) and looks again; once the icon is gone it
+continues with the next rally. If the minutes cannot be read, it looks at the icon again every 30
+seconds (`polar.bear_trap_poll`) instead of ending. A pause does not count towards the 15 minutes
+of waiting for a free march queue. Rallies started before the icon appeared keep running.
+
+The hunt also knows up to two Bear Trap times a day, so that its rallies do not run into a trap:
+from 5 minutes before such a start it starts no rally and waits for the icon; if none shows by 10
+minutes after the start, it continues. Set the times in UTC, as the game header shows them:
+
+```toml
+[polar]
+bear_trap_1 = "20:00"
+bear_trap_2 = "08:00"
+```
+
+Whenever the hunt meets a running trap with readable minutes, it works out the start (now − 30
+minutes + the minutes left). A start within 30 minutes of a known time is that trap; any other is
+added to `state.json`, however many traps that makes. The hunt uses the configured and the learned
+times together and never writes `config.toml`. Every learned trap counts its windows in a row in
+which it did not show: the icon in its window sets the count back to 0, and after three windows
+without the trap (`polar.bear_trap_max_misses`) it is forgotten. Configured times are never
+forgotten; remove them from `config.toml` yourself.
+
 ### How a hunt ends
 
 | Final message | Meaning | Exit code |
@@ -149,8 +176,9 @@ uv run python -m wos_intel detect ref/intel-x.png
 ```
 
 `detect` runs the detection on a 720×1280 image without a device, logs state, stamina, refresh
-timer and symbols, and writes the annotated image next to the input as `<name>.debug.png`. It is
-the quickest way to check a threshold change.
+timer and symbols, the values of the Polar Terror screens and whether the Bear Trap icon is shown
+(`bear trap 25 min left`, `bear trap none`), and writes the annotated image next to the input as
+`<name>.debug.png`. It is the quickest way to check a threshold change.
 
 ## Collecting reference screenshots
 
@@ -191,7 +219,7 @@ tap_delay = 1.5
 | `symbols`, `buttons`, `ocr`, `regions` | colour ranges, thresholds and search regions of the detection |
 | `boss` | lock duration if the refresh timer cannot be read |
 | `event` | Flame and Fangs: tolerance of the mission expiry, when the expert is used before the event |
-| `polar` | Polar Terror hunt: how often a full march queue is looked at (`queue_poll`), how long the hunt waits for a free one (`queue_timeout`), and the detection of the rally squad |
+| `polar` | Polar Terror hunt: how often a full march queue is looked at (`queue_poll`), how long the hunt waits for a free one (`queue_timeout`), the pause during the Bear Trap (`bear_trap_extra_minutes`, `bear_trap_poll`), and the detection of the rally squad |
 | `paths` | folders for templates, references and debug images, and the state file |
 
 The environment variable `ANDROID_SERIAL` overrides `device.serial`. Unknown sections or keys

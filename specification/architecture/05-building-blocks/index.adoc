@@ -80,22 +80,24 @@ recovery, busy march queues and the pre-event phases; defines the `Device` proto
 
 |`hunt`
 |The Polar Terror hunt: `PolarTerrorHunt`, a `Runner` with its own run loop for the rally
-cycle, the wait for a free march queue and the end on red stamina
-|<<TS-6.2>>, <<TS-6.3>>
+cycle, the wait for a free march queue, the end on red stamina and the pause during and before
+the Bear Trap
+|<<TS-6.2>>, <<TS-6.3>>, <<TS-6.5>>, <<TS-6.6>>
 
 |`detect`
 |`Detector`: screen state, mission symbols with status and tier, dialog type and action
-button, digit OCR, event icon, the Polar Terror screens and their values; the annotated debug
-image
-|<<TS-2.1>>, <<TS-2.2>>, <<TS-2.3>>, <<TS-2.4>>, <<TS-5.1>>, <<TS-5.3>>, <<TS-6.1>>
+button, digit OCR, event icon, the Polar Terror screens and their values, the Bear Trap icon;
+the annotated debug image
+|<<TS-2.1>>, <<TS-2.2>>, <<TS-2.3>>, <<TS-2.4>>, <<TS-5.1>>, <<TS-5.3>>, <<TS-6.1>>, <<TS-6.4>>
 
 |`event`
 |Pure classification of a mission by its expiry relative to the event start
 |<<TS-5.2>>
 
 |`state`
-|`StateStore`: `state.json` with the boss lock and the event hold
-|<<TS-3.4>>, <<TS-5.2>>
+|`StateStore`: `state.json` with the boss lock, the event hold and the learned Bear Traps;
+`BearState`: the known Bear Trap times, configured and learned, with their misses
+|<<TS-3.4>>, <<TS-5.2>>, <<TS-6.6>>
 
 |`adb`
 |`Adb`: screenshot, tap, BACK and the device check, each one `adb` call

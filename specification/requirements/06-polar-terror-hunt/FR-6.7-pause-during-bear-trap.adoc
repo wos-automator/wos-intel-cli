@@ -1,0 +1,21 @@
+[[FR-6.7]]
+=== FR-6.7 No rally during the Bear Trap
+
+While the Bear Trap icon is shown (<<FR-6.6>>), the hunt starts no rally: it pauses for the
+minutes the icon shows and continues when the icon is gone (SPEC.md §9.7).
+
+.Acceptance criteria
+. Before every rally, on the world map, the hunt looks for the Bear Trap icon.
+. Icon shown: the hunt starts no rally. It waits on the world map for the minutes shown plus one
+  minute, then looks again. The pause is logged with the minutes left, its end with "Bear Trap
+  over".
+. Icon shown, minutes unreadable: the hunt starts no rally and does not end; it looks at the icon
+  again every 30 seconds (configurable), pauses as above once the minutes can be read and
+  continues when the icon is gone.
+. Icon gone: the hunt continues with the next rally (<<FR-6.4>>). Rallies started before the
+  icon showed are left alone.
+. The pause does not count towards the wait for a free march queue (<<FR-6.4>>).
+. A dry run never pauses: it logs the Bear Trap and ends like a dry run without it.
+
+Stakeholder need:: SPEC.md §9.7 +
+Effort:: 3 h

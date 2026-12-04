@@ -1,0 +1,19 @@
+== Release v0.3.0 (unreleased)
+
+Built with agent-skills v0.8.0.
+
+=== Features
+
+* Bear Trap icon: the icon with the white bear face left of the mail envelope is recognised on
+  the world map and in the city, and the minutes left of the event below it are read; `detect`
+  reports `bear trap N min left`, `bear trap unreadable` or `bear trap none` on every screenshot
+  (<<US-7.4>>, <<FR-6.6>>).
+* The Polar Terror hunt pauses during the Bear Trap: while the icon is shown it starts no rally,
+  sleeps for the minutes shown plus one and continues when the icon is gone; unreadable minutes
+  are looked at again every 30 s instead of ending the run, and a pause does not count towards
+  the wait for a free march queue (<<US-7.5>>, <<FR-6.7>>).
+* Remembered Bear Trap times: up to two daily start times in `[polar]` `bear_trap_1` and
+  `bear_trap_2` (UTC); from 5 minutes before a start the hunt starts no rally and waits up to 10
+  minutes after it for the icon. A running trap with readable minutes teaches its start: a new one
+  is added to `state.json`, and a learned trap that does not show in three windows in a row is
+  forgotten; configured times stay (<<US-7.6>>, <<FR-6.8>>).

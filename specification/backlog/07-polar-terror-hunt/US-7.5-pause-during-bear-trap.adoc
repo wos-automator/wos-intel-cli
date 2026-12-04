@@ -1,0 +1,35 @@
+[[US-7.5]]
+=== US-7.5 Pause the hunt during the Bear Trap
+
+Status:: Done (0.3.0) – verified on the fake game; device run open +
+Effort:: 3 h +
+Traces to:: <<TS-6.5>>, <<FR-6.7>>
+
+As the operator, I want the hunt to start no rally while the Bear Trap runs and to continue after
+it, so that the hunt never takes march queues or stamina from the event.
+
+.Acceptance criteria
+. With the icon shown before a rally, the hunt starts none and sleeps the minutes shown plus one;
+  the log names the minutes left and the pause.
+. When the icon is gone after a pause, the log says "Bear Trap over" and the next rally starts.
+. A pause does not count towards the 15 min wait for a free march queue.
+. Unreadable minutes do not end the run: the hunt taps nothing, looks again every 30 s and
+  continues when the icon is gone.
+. A dry run logs the Bear Trap and never sleeps.
+
+.Technical tasks
+. `_pause_for_bear_trap` in `PolarTerrorHunt`, called on every look of `_await_free_queue()`
+  before the march counter (<<TS-6.5>>).
+. `[polar]` keys `bear_trap_extra_minutes`, `bear_trap_poll`.
+. The Bear Trap line of the dry run.
+
+.Test criteria
+* Unit test: none, the detection is covered by US-7.4.
+* Component test (`tests/test_hunt.py`): on the fake game, a world map with the icon
+  (`ref-btrap-world-21min.png`) sleeps 22 min and taps nothing, then a world map without it starts
+  the rally; unreadable minutes sleep 30 s and tap nothing until the icon is gone; with full
+  queues during the trap the hunt does not end, and the queue wait after a pause starts its 15 min
+  anew; a dry run with the icon logs it and sleeps nothing. The world maps with the icon and a free
+  queue are composed from `pbh-search-icon.png` and the icon of `ref/pb-hunt/beartrap/`.
+* Integration test: none, no persistence.
+* Blackbox test: none, the hunt needs the device; manual run on the device.

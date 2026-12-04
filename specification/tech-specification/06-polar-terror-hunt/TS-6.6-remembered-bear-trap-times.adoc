@@ -1,0 +1,71 @@
+[[TS-6.6]]
+=== TS-6.6 Remembered Bear Trap times
+
+Implements <<FR-6.8>>; `state.BearState` and the store in `state` (LF-7, LF-9), used by
+`hunt.PolarTerrorHunt` (<<TS-6.5>>, LF-4).
+
+Times are daily start times in UTC, written `HH:MM` as the game header shows them. `now` is
+`Runner._now()` converted to UTC (`astimezone(UTC)`). The distance of two times is measured
+around midnight (23:50 and 00:10 are 20 minutes apart, `state.day_distance`).
+
+Configuration (`[polar]`): `bear_trap_1`, `bear_trap_2` (`HH:MM`, empty: no time),
+`bear_trap_lead_minutes` (stop zone before the start), `bear_trap_grace_minutes` (wait for the
+icon after the start), `bear_trap_duration_minutes` (length of a trap), `bear_trap_same_minutes`
+(a start this close to a known time is that trap), `bear_trap_max_misses` (windows in a row
+without the trap before a learned trap is forgotten).
+
+`state.BearTrap(start: str, misses: int = 0)`, a frozen dataclass. `state.StateStore`
+(`state.json`, key `bear_trap`, `{"traps": [{"start": "HH:MM", "misses": N}, ...]}`):
+
+* `bear_traps() -> list[BearTrap]`: the learned traps, empty before the first one. Entries
+  without a valid `start` or with a negative or non-integer `misses` are dropped with a warning.
+* `remember_bear_traps(traps: list[BearTrap]) -> None`: writes the list.
+
+`state.BearState(polar: PolarConfig, store: StateStore)` collects the rules on the known times;
+it reads and writes the learned traps through the store on every call and never writes the
+configuration. An invalid configured time is logged once as a warning and skipped.
+
+* `traps -> list[BearTrap]`: the learned traps.
+* `starts() -> list[time]`: the configured times, then the learned ones, without duplicates.
+* `window(now) -> datetime | None`: for every start time its start T on the day before, the day
+  and the day after `now`; the T with T − `bear_trap_lead_minutes` ≤ `now` < T +
+  `bear_trap_grace_minutes`, else `None`.
+* `grace_end(start) -> datetime`: `start` + `bear_trap_grace_minutes`.
+* `learn(now, minutes_left) -> str | None`: start = `now` − (`bear_trap_duration_minutes` −
+  minutes left), rounded to the minute. The known time nearest to it, among the configured and
+  the learned ones, decides if it is within `bear_trap_same_minutes`: a learned trap takes the
+  start and the count 0, a configured time stays as it is. With no known time that close,
+  `BearTrap(start)` is added. Returns the start if it was added or moved.
+* `hit(start)`: the learned trap of this start gets the count 0.
+* `miss(start) -> int | None`: the learned trap of this start counts one more miss and is dropped
+  when it reaches `bear_trap_max_misses`; returns its misses, `None` for a configured time.
+
+In `PolarTerrorHunt` (`_bear`, a `BearState` created on first use):
+
+* `_pause_for_bear_trap(image)` (<<TS-6.5>>), icon shown: the window it is shown in (the start the
+  hunt waits for, else `window(now)`) is a hit (`hit`) and is closed: the hunt neither waits for
+  that start again nor counts a miss for it, also if the icon is gone before the window ends.
+  Readable minutes then call `learn`; a returned start is logged as
+  `Bear Trap at HH:MM UTC remembered`. Unreadable minutes learn no start.
+* Icon not shown: after the `Bear Trap over` line, `window(now)` decides, a closed window counting
+  as none. A start T: log `Bear Trap expected at HH:MM UTC: no rally until it starts, at the
+  latest until HH:MM` once per T, `sleep(polar.bear_trap_poll)`, return `True` (the queue wait
+  starts anew, as after a pause). The window the hunt waited for has passed without the trap:
+  log `Bear Trap did not start by HH:MM UTC, continuing`, `miss`, and for a forgotten trap
+  `Bear Trap at HH:MM UTC forgotten after N windows without it`; return `False` unless the next
+  window has begun.
+* Dry run: `_report_bear_trap` also logs `dry run: Bear Trap expected at HH:MM UTC, the hunt would
+  wait` for an expected start, never sleeping.
+
+Settings: `[polar]` `bear_trap_1`, `bear_trap_2`, `bear_trap_lead_minutes`,
+`bear_trap_grace_minutes`, `bear_trap_duration_minutes`, `bear_trap_same_minutes`,
+`bear_trap_max_misses`, `bear_trap_poll`.
+
+Checked by `tests/test_config_state.py`: `test_bear_traps_are_remembered`,
+`test_invalid_bear_traps_are_dropped`, `test_bear_state_learns_a_start`,
+`test_bear_state_hit_and_misses`, `test_bear_state_never_forgets_a_configured_time`,
+`test_bear_state_windows`, `test_invalid_configured_bear_trap_time_is_skipped`; and by
+`tests/test_hunt.py`: `test_no_rally_from_5_min_before_a_configured_bear_trap`,
+`test_bear_trap_icon_teaches_its_start`, `test_a_new_trap_is_added_beside_the_known_ones`,
+`test_icon_in_the_window_is_a_hit`, `test_learned_trap_is_forgotten_after_three_windows_without_it`,
+`test_unreadable_minutes_teach_nothing`, `test_dry_run_reports_an_expected_bear_trap`.

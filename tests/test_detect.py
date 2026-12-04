@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from pytest_mock import MockerFixture
 
-from tests.conftest import load_ref
+from tests.conftest import REF_DIR, load_ref
 from wos_intel.config import Config
 from wos_intel.detect import (
     Action,
@@ -642,3 +642,49 @@ def test_intel_deploy_screen_stays_deploy(detector: Detector) -> None:
     """The Intel hunt's Deploy screen has the same "Target:" title as the rally squad."""
     assert detector.detect_state(load_ref("hunt-3-deploy")).state is State.DEPLOY
     assert detector.detect_state(load_ref("boss-3-deploy")).state is State.DEPLOY
+
+
+BT = PB + "beartrap/"
+
+
+@pytest.mark.parametrize(
+    ("name", "minutes"),
+    [
+        ("ref-btrap-icon-world", 25),
+        ("ref-btrap-icon-city", 24),
+        ("ref-btrap-world-23min", 23),
+        ("ref-btrap-world-22min", 22),
+        ("ref-btrap-world-21min", 21),
+        ("ref-btrap-world-20min", 20),
+        ("ref-btrap-world-popup", None),
+    ],
+)
+def test_bear_trap_icon_and_minutes(detector: Detector, name: str, minutes: int | None) -> None:
+    """SPEC.md §9.7: the icon left of the mail envelope shows the minutes left of the event."""
+    image = load_ref(BT + name)
+
+    icon = detector.find_bear_trap(image)
+
+    if minutes is None:  # the trap popup covers the icon
+        assert icon is None
+    else:
+        assert icon is not None
+        assert abs(icon.x - 558) <= POSITION_TOLERANCE and abs(icon.y - 1044) <= POSITION_TOLERANCE
+    assert detector.read_bear_trap_minutes(image) == minutes
+    assert detector.read_bear_trap_minutes(image, icon) == minutes
+
+
+def test_no_bear_trap_outside_its_references(detector: Detector) -> None:
+    others = [
+        path
+        for path in sorted(REF_DIR.rglob("*.png"))
+        if "beartrap" not in path.parts and ".debug" not in path.name
+    ]
+    found = []
+    for path in others:
+        image = load_ref(str(path.relative_to(REF_DIR).with_suffix("")))
+        if image.shape[:2] == (1280, 720) and detector.find_bear_trap(image) is not None:
+            found.append(path.name)
+
+    assert len(others) >= 40
+    assert found == []

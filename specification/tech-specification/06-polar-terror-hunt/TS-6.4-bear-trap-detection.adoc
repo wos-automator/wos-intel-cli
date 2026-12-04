@@ -1,0 +1,35 @@
+[[TS-6.4]]
+=== TS-6.4 Bear Trap detection
+
+Implements <<FR-6.6>>; realises LF-2 and LF-3 in `detect`.
+
+Template (colour, `REQUIRED_TEMPLATES`) cut by `tools/cut_templates.py`:
+`bear_trap_icon`, the bear face inside the blue ring, without the label that overlaps the ring,
+from `ref/pb-hunt/beartrap/ref-btrap-icon-world.png`. It is searched in
+`regions.bear_trap_icon` against `buttons.threshold`. Measured: at least 0.993 on the 56 frames
+of the series that show the icon (always at 558,1044), at most 0.53 on every other reference
+screenshot and on the frames where a popup covers the icon.
+
+Digit glyphs: the label "NNmin" has its own font, smaller than the other numbers and with a dark
+outline; against the existing glyphs its "2" scores only 0.66. `DIGIT_SOURCES` gains one source
+per minute value of the series (20 to 25 min, digits 0 to 5), cut from
+`ref/pb-hunt/beartrap/`. The letters "min" are lower than the digits and drop out of
+`segment_glyphs` (`ocr.glyph_min_height_ratio`).
+
+Values:
+
+* `find_bear_trap(image) -> Match | None`: the icon, or `None` if it is not shown.
+* `read_bear_trap_minutes(image, icon: Match | None = None) -> int | None`: the label region is
+  `ocr.bear_trap_label_offset` (x0, y0, x1, y1) around the centre of the icon (found again
+  when `icon` is `None`). Its glyphs are classified from the left; the leading glyphs that reach
+  `ocr.glyph_threshold` are the minutes. `None` if there is no icon, no glyph, or the first
+  glyph is no digit.
+
+`detect` on the command line logs the Bear Trap on every screenshot, whatever its state
+(<<TS-1.2>>): `bear trap N min left`, `bear trap unreadable` (icon without readable minutes) or
+`bear trap none`.
+
+Settings: `regions.bear_trap_icon`, `ocr.bear_trap_label_offset`.
+
+Checked by the acceptance scenarios of <<FR-6.6>> and by `tests/test_detect.py`:
+`test_bear_trap_icon_and_minutes`, `test_no_bear_trap_outside_its_references`.

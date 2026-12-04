@@ -216,6 +216,11 @@ def deploy_cost(session: Session, colour: str) -> None:
     assert f" deploy cost {colour}\n" in session.done.stdout, session.done.stdout
 
 
+@then(parsers.parse("the Bear Trap reads {value}"))
+def bear_trap(session: Session, value: str) -> None:
+    assert f" bear trap {value}\n" in session.done.stdout, session.done.stdout
+
+
 @then("the usage names the modes intel and polar-terror-hunt")
 def usage_modes(session: Session) -> None:
     assert session.done.stderr.startswith("usage: ")

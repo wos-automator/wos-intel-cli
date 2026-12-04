@@ -1,0 +1,32 @@
+[[US-7.4]]
+=== US-7.4 Recognise the Bear Trap icon and its minutes left
+
+Status:: Done (0.3.0) +
+Effort:: 3 h +
+Traces to:: <<TS-6.4>>, <<FR-6.6>>
+
+As the operator, I want the detection to tell whether the Bear Trap icon is shown and how many
+minutes of the event are left, so that the hunt can pause during the event and I can check it
+with `detect` on a screenshot.
+
+.Acceptance criteria
+. The icon is found on the world map and in the city screenshots of `ref/pb-hunt/beartrap/` and
+  its minutes are read as shown (20 to 25).
+. No icon on any other reference screenshot, nor on the world map where the trap popup covers
+  it.
+. `detect` logs `bear trap N min left`, `bear trap unreadable` or `bear trap none` on every
+  screenshot.
+
+.Technical tasks
+. Cut `bear_trap_icon` and the digit glyphs of the label with `tools/cut_templates.py`.
+. `Detector.find_bear_trap`, `Detector.read_bear_trap_minutes`; `regions.bear_trap_icon`,
+  `ocr.bear_trap_label_offset` (<<TS-6.4>>).
+. The Bear Trap line of `detect`.
+
+.Test criteria
+* Unit test (`tests/test_detect.py`): icon and minutes on every reference of
+  `ref/pb-hunt/beartrap/` (25, 24, 23, 22, 21, 20, none under the popup); no icon on any reference
+  outside it; the existing OCR tests stay green with the new glyphs.
+* Component test: none, no flow changes.
+* Integration test: none, no persistence.
+* Blackbox test: <<AT-6.4>>.

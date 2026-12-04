@@ -5,13 +5,13 @@ from __future__ import annotations
 import dataclasses
 import json
 import tomllib
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
 
 from wos_intel.config import PROJECT_ROOT, Config, ConfigError, load_config
-from wos_intel.state import StateStore
+from wos_intel.state import BearState, BearTrap, StateStore
 
 NOW = datetime(2026, 10, 9, 19, 0, 0)
 
@@ -175,3 +175,116 @@ def test_unusable_event_hold_means_not_holding(tmp_path: Path, content: str) -> 
     path.write_text(content, encoding="utf-8")
 
     assert not StateStore(path).holding(NOW)
+
+
+def test_bear_traps_are_remembered(tmp_path: Path) -> None:
+    """TS-6.6: learned Bear Traps outlive the run with their misses, beside the boss lock."""
+    path = tmp_path / "state.json"
+    store = StateStore(path)
+    store.lock_boss(NOW, 3600)
+    assert store.bear_traps() == []  # nothing learned yet
+
+    store.remember_bear_traps([BearTrap("20:00"), BearTrap("08:30", 2)])
+
+    again = StateStore(path)
+    assert again.bear_traps() == [BearTrap("20:00", 0), BearTrap("08:30", 2)]
+    assert again.boss_locked(NOW)
+
+
+def test_invalid_bear_traps_are_dropped(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    traps = [
+        {"start": "20:00", "misses": 1},
+        {"start": "25:00"},
+        {"start": "08:00", "misses": -1},
+        {"start": "09:00", "misses": True},
+        "noon",
+    ]
+    path.write_text(json.dumps({"bear_trap": {"traps": traps}}))
+
+    assert StateStore(path).bear_traps() == [BearTrap("20:00", 1)]
+
+
+def utc(hour: int, minute: int) -> datetime:
+    return datetime(2026, 12, 4, hour, minute, tzinfo=UTC)
+
+
+def bear_state(tmp_path: Path, *learned: BearTrap, **polar: object) -> BearState:
+    store = StateStore(tmp_path / "state.json")
+    store.remember_bear_traps(list(learned))
+    config = Config()
+    return BearState(dataclasses.replace(config.polar, **polar), store)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("learned", "configured", "now", "minutes", "result", "traps"),
+    [
+        # the first trap: 20:09 - 30 min + 21 min
+        ([], "", utc(20, 9), 21, "20:00", [BearTrap("20:00")]),
+        # the same trap moved a little, its misses back to 0
+        ([BearTrap("20:05", 2)], "", utc(20, 9), 21, "20:00", [BearTrap("20:00")]),
+        # the same trap across midnight
+        ([BearTrap("23:50")], "", utc(0, 20), 20, "00:10", [BearTrap("00:10")]),
+        # seen again at its start: nothing moves, a miss count is reset
+        ([BearTrap("20:00", 1)], "", utc(20, 9), 21, None, [BearTrap("20:00")]),
+        # a configured trap: nothing is learned
+        ([], "20:05", utc(20, 9), 21, None, []),
+        # a trap at a new time is added, also beside two known ones
+        (
+            [BearTrap("08:00"), BearTrap("14:00")],
+            "",
+            utc(20, 9),
+            21,
+            "20:00",
+            [BearTrap("08:00"), BearTrap("14:00"), BearTrap("20:00")],
+        ),
+    ],
+)
+def test_bear_state_learns_a_start(
+    tmp_path: Path,
+    learned: list[BearTrap],
+    configured: str,
+    now: datetime,
+    minutes: int,
+    result: str | None,
+    traps: list[BearTrap],
+) -> None:
+    bears = bear_state(tmp_path, *learned, bear_trap_1=configured)
+
+    assert bears.learn(now, minutes) == result
+    assert bears.traps == traps
+
+
+def test_bear_state_hit_and_misses(tmp_path: Path) -> None:
+    bears = bear_state(tmp_path, BearTrap("20:00", 1), BearTrap("08:00"))
+
+    bears.hit(utc(20, 0))
+    assert bears.traps == [BearTrap("20:00"), BearTrap("08:00")]
+
+    assert [bears.miss(utc(8, 0)) for _ in range(3)] == [1, 2, 3]
+    assert bears.traps == [BearTrap("20:00")]  # forgotten after the third window without it
+
+
+def test_bear_state_never_forgets_a_configured_time(tmp_path: Path) -> None:
+    bears = bear_state(tmp_path, bear_trap_1="20:00")
+
+    assert bears.miss(utc(20, 0)) is None
+    assert bears.window(utc(19, 56)) == utc(20, 0)
+
+
+def test_bear_state_windows(tmp_path: Path) -> None:
+    bears = bear_state(tmp_path, BearTrap("23:58"), bear_trap_2="20:00")
+
+    assert bears.starts() == [time(20, 0), time(23, 58)]
+    assert bears.window(utc(19, 54)) is None  # more than 5 min before
+    assert bears.window(utc(19, 55)) == utc(20, 0)
+    assert bears.window(utc(20, 9)) == utc(20, 0)
+    assert bears.window(utc(20, 10)) is None  # the grace is over
+    after_midnight = datetime(2026, 12, 5, 0, 5, tzinfo=UTC)
+    assert bears.window(after_midnight) == utc(23, 58)  # the start of the day before
+
+
+def test_invalid_configured_bear_trap_time_is_skipped(tmp_path: Path) -> None:
+    bears = bear_state(tmp_path, bear_trap_1="8 pm", bear_trap_2="20:00")
+
+    assert bears.starts() == [time(20, 0)]

@@ -99,8 +99,7 @@ Lv. 8 Abyssal Shelldragons.
 - Wait until one queue is free ("Marching 5/6" or lower): check the header **every 30 seconds**
   (decision of the stakeholder).
 - Then carry on with the Polar Terror hunt (9.2).
-- If no queue gets free within 15 minutes (configurable), the hunt ends regularly (proposed by
-  Claude after the rule of the Intel run, §5; approved by the stakeholder).
+- If no queue gets free within 15 minutes (configurable), the hunt ends regularly (after the rule of the Intel run, §5).
 
 ### 9.5 Problem: not enough stamina
 
@@ -126,3 +125,81 @@ an explicit exception to it, with the meaning of "use and 19" and a limit.
 
 1. **Reference image "Marching 6/6"** from a Polar Terror run: `ref/hunt-2-world-queues-busy.png`
    stands in for it; take `pbh-hunting-six-of-six` when the stamina allows five rallies (≥ 125).
+
+### 9.7 Problem: The Beartrap event is running
+
+if the beartrap icon is present, no hunt for polar terror is allowed.
+Pause the hunt for the duration of the Beartrap event, that is written under the beartrap icon.
+continue with the hunt after the Beartrap event is over.
+
+Beartrap icon in the city screen is in [ref-btrap-icon-city.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-city.png)
+
+Beartrap icon in the world screen is in [ref-btrap-icon-world.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-world.png)
+
+The icon is a white bear face with a fierce open mouth. It sits left to the letter envelope on the lower right corner of the screen.
+
+**Screens** (series of 2026-12-04, 20:04:52–20:09:40 UTC, 720×1280, during "Hunting Trap 2"):
+
+| Screen | Distinguishing feature | Reference image |
+|---|---|---|
+| World map, Bear Trap running | Round icon with a blue ring and the white bear face, centre ≈ 558,1044, radius ≈ 34, left of the mail envelope (≈ 663,1048) and right of the coordinates bar. Below it, over the ring, the white label **"25min"** (≈ x 539–581, y 1075–1087) | [ref-btrap-icon-world.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-world.png), [ref-btrap-world-23min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-23min.png), [ref-btrap-world-22min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-22min.png), [ref-btrap-world-21min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-21min.png), [ref-btrap-world-20min.png](../../ref/pb-hunt/beartrap/ref-btrap-world-20min.png) |
+| City, Bear Trap running | The same icon at the same place, label "24min" | [ref-btrap-icon-city.png](../../ref/pb-hunt/beartrap/ref-btrap-icon-city.png) |
+| World map, trap popup open | The popup of the trap ("Lv. 1 Raging Bear", "Damage Ranking", "Rally") covers the left half of the icon: the icon does not count as shown | [ref-btrap-world-popup.png](../../ref/pb-hunt/beartrap/ref-btrap-world-popup.png) |
+
+The trap itself stands on the world map with the label **"Ends in: 00:20:21"** (at 20:09:39). The
+other screens of the series (the "War" list of the alliance rallies against the "Lv. 1 Raging Bear"
+with "Auto-Join", the "Deploy" screen of a joined rally, the "Icefire Warhymn League") do not show the
+icon.
+
+**Measured values:**
+
+- The label shows the **whole minutes left**, rounded down: "25min" at 20:04:52, "24min" from
+  20:05:04, "23min" from 20:06:09, "22min" from 20:07:02, "21min" from 20:08:06, "20min" from
+  20:09:04. At 20:09:39 the trap shows "Ends in: 00:20:21" and the icon "20min": the event ends
+  at 20:30:00 UTC, and every change of the label matches the minutes left, rounded down.
+- The icon stands at the same place on the world map and in the city, in all 56 frames that show it.
+- The hunt has to wait at least the minutes shown plus one, so that the label never ends the pause
+  before the event.
+
+**Decisions (stakeholder, 2026-12-04):**
+
+1. The icon shows **only from the start of the trap** on. Before the start a popup appears on the
+   top-level screen; there are no screenshots of it yet, and several announcements look alike, so
+   they are collected first. For now the Bear Trap counts as running as soon as the icon appears.
+2. The trap runs **at most 30 minutes**. If its minutes cannot be read, the run does not end: the hunt
+   stays paused, looks at the icon again **every 30 seconds** and continues when the icon is gone.
+   The label has not been seen below 20 min yet; its digits 6–9 are still missing.
+3. Rallies that are already running when the trap starts are not acceptable, but other players
+   cancel them, and cancelling a rally also sends the joined players back. For now they keep running;
+   handling them is a later, automatic step.
+4. The pause of the minutes shown **plus one minute**. Unreadable
+   minutes are retried as in 2., instead of ending the run.
+
+### 9.8 Remembered Bear Trap times
+
+- There can be **two Bear Trap times** over the course of a day. The times can be set in the
+  configuration, so that the hunt stops **before** a trap starts and its rallies do not run into it.
+- The hunt notices a moved trap and remembers its time: the first time it is caught by the icon
+  (§9.7), from then on it knows the time. What the hunt learns is kept in the state file, beside the
+  boss lock; the hunt never writes the configuration. The hunt uses
+  the configured and the learned times together; configured times stay until the operator removes
+  them.
+- **Stop zone:** from **5 minutes before the start** of a trap on, no rally is started, because a
+  rally holds its queue for up to 5 minutes (§9.3).
+- **Learning the start** when the hunt meets a running trap: the trap runs 30 minutes, so with
+  `remaining` minutes shown under the icon it started at `now − 30 min + remaining`. The stop zone
+  begins 5 minutes earlier, at `now − 35 min + remaining` (it already
+  contains the 5 minutes safety margin). The end of the trap is `now + remaining + 1 min` (§9.7).
+- If the minutes cannot be read, the fallback is: stop zone from `now − 35 min`, end at
+  `now + 35 min`. Such a sighting does **not change** the remembered time, it only pauses the hunt
+  (§9.7, 2.).
+- **A new trap is added** : a
+  sighting at a time the hunt does not know yet is simply added to the state. This happens only
+  rarely, so the state may hold three or more traps. A sighting within 30 minutes of a known time is
+  the same trap.
+- **No trap at the remembered time:** the hunt gives the trap a **grace period of 10 minutes** to start
+  and then continues the Polar Terror hunt. This also covers a day without a trap.
+- **Miss counter** : the state counts for every learned trap how often in
+  a row its window passed without the trap. A trap whose window has not been hit **three consecutive
+  times** is removed from the state; a hit sets the counter back to 0. Only windows the hunt was
+  running in count.

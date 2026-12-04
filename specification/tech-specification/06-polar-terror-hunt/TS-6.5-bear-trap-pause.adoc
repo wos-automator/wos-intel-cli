@@ -1,0 +1,40 @@
+[[TS-6.5]]
+=== TS-6.5 Pause during the Bear Trap
+
+Implements <<FR-6.7>>; part of `hunt.PolarTerrorHunt` (<<TS-6.2>>), realises LF-4 and LF-5.
+
+The check sits in `_await_free_queue()` (<<TS-6.3>>), on every look at the world map and before
+the march counter is read: `_pause_for_bear_trap(image)` `True` restarts the loop with a fresh
+look and forgets the start of the queue wait. So a rally never starts while the icon is shown,
+and march queues that the player fills during the trap (joined rallies against the bear, all
+frames of the series show "Marching 6/6") do not end the hunt as "all march queues busy".
+
+`_pause_for_bear_trap(image) -> bool`:
+
+* `Detector.find_bear_trap` (<<TS-6.4>>) `None`: if the previous call paused, log
+  `Bear Trap over`; return `False`.
+* Icon shown, minutes N (`read_bear_trap_minutes`): log
+  `Bear Trap running, N min left: pausing for M min` with
+  M = N + `polar.bear_trap_extra_minutes`, `sleep(M * 60)`, remember the pause, return `True`.
+* Icon shown, minutes `None`: log `Bear Trap running, minutes unreadable: looking again in S s`
+  with S = `polar.bear_trap_poll`, `sleep(S)`, remember the pause, return `True`. The next look
+  at the world map decides anew: an icon that is gone ends the pause, readable minutes start the
+  long sleep.
+
+After a pause the queue wait starts its clock anew, so the pause does not count towards
+`polar.queue_timeout`. The failure counter of the run loop is not touched by a pause.
+
+Dry run (`run()`): before the dry-run line, the world map of the start is checked with
+`find_bear_trap` and `read_bear_trap_minutes`; a shown icon logs
+`dry run: Bear Trap running, N min left, the hunt would pause` (or `minutes unreadable`). The dry
+run then ends as without it (`DRY_RUN`), never sleeping.
+
+Settings: `[polar]` `bear_trap_extra_minutes`, `bear_trap_poll`.
+
+Checked by `tests/test_hunt.py` on the fake game with the world maps of `ref/pb-hunt/beartrap/`:
+`test_bear_trap_pauses_the_hunt_for_the_minutes_shown_plus_one`,
+`test_hunt_continues_when_the_bear_trap_is_over`,
+`test_unreadable_bear_trap_minutes_are_looked_at_again_every_30_s`,
+`test_bear_trap_pause_does_not_count_towards_the_queue_wait`, `test_dry_run_reports_the_bear_trap`;
+the world maps with the icon and a free queue are composed from `pbh-search-icon.png` and the icon
+of `ref/pb-hunt/beartrap/`.

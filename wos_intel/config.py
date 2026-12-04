@@ -127,6 +127,7 @@ class OcrConfig:
     countdown_lo: Hsv = (0, 0, 235)
     countdown_hi: Hsv = (180, 25, 255)
     # "Intel Expires In HH:MM:SS" of the mission dialog: dark grey on a light dialog
+    bear_trap_label_offset: Region = (-28, 28, 34, 46)
     expiry_region: Region = (380, 800, 500, 890)
     dark_lo: Hsv = (0, 0, 40)
     dark_hi: Hsv = (180, 120, 110)
@@ -161,6 +162,15 @@ class PolarConfig:
     cost_red_min_fraction: float = 0.2
     rally_time_box_offset: Point = (-67, -2)
     toggle_tap_offset: Point = (0, -70)
+    bear_trap_extra_minutes: float = 1.0
+    bear_trap_poll: float = 30.0
+    bear_trap_1: str = ""
+    bear_trap_2: str = ""
+    bear_trap_lead_minutes: float = 5.0
+    bear_trap_grace_minutes: float = 10.0
+    bear_trap_duration_minutes: float = 30.0
+    bear_trap_same_minutes: float = 30.0
+    bear_trap_max_misses: int = 3
 
 
 @dataclass(frozen=True)
@@ -208,6 +218,7 @@ def _default_regions() -> dict[str, Region]:
         "text_quick_select": (0, 1220, 160, 1280),
         "btn_troop_plus": (600, 640, 720, 1060),
         "text_rally_deploy": (400, 1150, 720, 1260),
+        "bear_trap_icon": (480, 960, 640, 1120),
     }
 
 
